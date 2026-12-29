@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Cari",
+  "version": "0.1.1",
+  "identifier": "com.cari.player",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Cari",
+        "width": 1280,
+        "height": 850,
+        "minWidth": 760,
+        "minHeight": 600,
+        "center": true,
+        "backgroundColor": "#060a18",
+        "devtools": false,
+        "incognito": true,
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' asset: http://asset.localhost https: data:; connect-src ipc: http://ipc.localhost asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPDATA/audio/**",
+          "$APPCACHE/audio/**",
+          "$APPCACHE/covers/**",
+          "$APPCACHE/audius-session/**"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "shortDescription": "A little room to listen",
+    "longDescription": "An original Rust music player with a calm interface. No Cari account needed.",
+    "category": "Music",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "displayLanguageSelector": false,
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/installer-side.bmp",
+        "headerImage": "icons/installer-top.bmp",
+        "installerHooks": "installer-hooks.nsh"
+      }
+    }
+  }
+}
