@@ -23,10 +23,10 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' asset: http://asset.localhost https: data:; connect-src ipc: http://ipc.localhost https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com; media-src 'self' asset: http://asset.localhost blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'none'",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' asset: http://asset.localhost https: data:; connect-src ipc: http://ipc.localhost asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPDATA/audio/**", "$APPCACHE/audio/**"]
+        "scope": ["$APPDATA/audio/**", "$APPCACHE/audio/**", "$APPCACHE/covers/**"]
       }
     }
   },

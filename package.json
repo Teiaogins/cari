@@ -7,6 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
+    "format": "prettier --write src tests \"*.{ts,json,md,html}\" \".github/**/*.yml\" \"tools/*.mjs\"",
+    "format:check": "prettier --check src tests \"*.{ts,json,md,html}\" \".github/**/*.yml\" \"tools/*.mjs\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "tauri": "tauri"
@@ -27,6 +29,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.8.1",
     "typescript": "~5.7.2",
     "vite": "^6.0.5",
     "vitest": "^5.1.2"

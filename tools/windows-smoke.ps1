@@ -2,27 +2,38 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) {
-  Set-DisplayResolution -Width 1600 -Height 1000 -Force | Out-Null
+  try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null }
+  catch { Write-Warning "The runner's display mode is fixed; capturing its actual resolution." }
 }
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public class CariWindow {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT point);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 }
 "@
+[CariWindow]::SetProcessDPIAware() | Out-Null
 $proof = Join-Path $PWD "windows-proof"
 New-Item -ItemType Directory -Force $proof | Out-Null
 $env:CARI_PROOF_DIR = $proof
 $env:CARI_UPDATE_TEST_FEED = "http://127.0.0.1:18379/latest"
+$env:CARI_MUSIC_TEST_DIR = Join-Path $PWD "music-fixture"
+$env:CARI_SMOKE_PHASE = ""
 # Never reuse a developer's profile for signed-out proof.
 $profilePath = Join-Path $env:APPDATA "com.cari.player"
 if (Test-Path $profilePath) { Remove-Item -Force -Recurse $profilePath }
 $fixture = Start-Process node -ArgumentList "tools/update-fixture.mjs" -PassThru -RedirectStandardOutput "$proof/update-fixture.log"
 $player = $null
 try {
-  $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis/*setup.exe" | Select-Object -First 1
+  $installer = Get-Item $env:CARI_BASE_INSTALLER
   if (!$installer) { throw "No Windows setup executable was built" }
   $installDir = Join-Path $env:LOCALAPPDATA "CariSmoke"
   $installProcess = Start-Process $installer.FullName -ArgumentList "/S", "/D=$installDir" -Wait -PassThru
@@ -31,14 +42,19 @@ try {
   if (!(Test-Path $installed)) { throw "The installer did not install cari.exe at $installed" }
   "Installed successfully with NSIS into a clean per-user directory." | Out-File "$proof/install.txt"
   $player = Start-Process $installed -ArgumentList "--smoke-test" -PassThru
-  $deadline = (Get-Date).AddSeconds(180)
-  foreach ($stage in @("home", "lyrics", "about", "youtube")) {
+  $deadline = (Get-Date).AddSeconds(300)
+  foreach ($stage in @("setup", "ready", "home", "folder", "lyrics", "about", "cloudflare", "update-negative", "update-downloaded", "install-ready", "updated")) {
     $report = Join-Path $proof "$stage.json"
     while (!(Test-Path $report)) {
       if (Test-Path "$proof/failure.json") { throw (Get-Content "$proof/failure.json" -Raw) }
+      if (Test-Path "$proof/update-install-failed.json") { throw (Get-Content "$proof/update-install-failed.json" -Raw) }
       if ((Get-Date) -gt $deadline) { throw "Timed out waiting for the real Cari window: $stage" }
-      if ($player.HasExited) { throw "Cari exited early: $($player.ExitCode)" }
+      if ($player.HasExited -and $stage -ne "updated") { throw "Cari exited early: $($player.ExitCode)" }
       Start-Sleep -Milliseconds 250
+    }
+    if ($stage -eq "updated") {
+      $player = Get-Process cari | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+      if (!$player) { throw "The updated Cari did not reopen a native window" }
     }
     $player.Refresh()
     [CariWindow]::ShowWindow($player.MainWindowHandle, 9) | Out-Null
@@ -51,13 +67,30 @@ try {
     $bitmap.Save((Join-Path $proof "$stage.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose(); $bitmap.Dispose()
     Get-Content $report
+    if ($stage -eq "setup" -or $stage -eq "ready" -or $stage -eq "install-ready") {
+      $target = Get-Content $report -Raw | ConvertFrom-Json
+      $origin = [CariWindow+POINT]::new()
+      $rect = [CariWindow+RECT]::new()
+      [CariWindow]::ClientToScreen($player.MainWindowHandle, [ref]$origin) | Out-Null
+      [CariWindow]::GetClientRect($player.MainWindowHandle, [ref]$rect) | Out-Null
+      $x = [int]($origin.X + $target.client_x * ($rect.Right - $rect.Left) / $target.viewport_width)
+      $y = [int]($origin.Y + $target.client_y * ($rect.Bottom - $rect.Top) / $target.viewport_height)
+      [CariWindow]::SetCursorPos($x, $y) | Out-Null
+      [CariWindow]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+      [CariWindow]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+      Start-Sleep -Milliseconds 100
+    }
     New-Item -ItemType File -Force "$proof/$stage.ack" | Out-Null
   }
-  $home = Get-Content "$proof/home.json" -Raw | ConvertFrom-Json
-  if (!$home.signed_out -or $home.paused -or $home.current_time -lt 1) { throw "Signed-out original audio playback was not proven" }
-  $youtube = Get-Content "$proof/youtube.json" -Raw | ConvertFrom-Json
-  if (!$youtube.proven) { "YouTube signed-out playback NOT proven. See youtube.json and youtube.png. This is reported as a source limitation, not hidden." | Tee-Object "$proof/YOUTUBE-NOT-PROVEN.txt" }
-  "Signed-out bundled original playback passed. Real Windows window screenshots captured." | Out-File "$proof/RESULT.txt"
+  $homeReport = Get-Content "$proof/home.json" -Raw | ConvertFrom-Json
+  if (!$homeReport.signed_out -or $homeReport.paused -or $homeReport.current_time -lt 1 -or $homeReport.decoded_signal_rms -lt 0.0001) { throw "Signed-out original audio playback was not proven" }
+  $source = Get-Content "$proof/cloudflare.json" -Raw | ConvertFrom-Json
+  if ($source.paused -or $source.current_time -lt 1 -or $source.decoded_signal_rms -lt 0.0001) { throw "Cari source v1 fixture playback through the native cache was not proven" }
+  $negative = Get-Content "$proof/update-negative.json" -Raw | ConvertFrom-Json
+  if ($negative.cases.Count -ne 4 -or @($negative.cases | Where-Object { !$_.refused -or $_.remaining_files -ne 0 }).Count -ne 0) { throw "Updater negative cases did not all refuse and delete" }
+  $updatedReport = Get-Content "$proof/updated.json" -Raw | ConvertFrom-Json
+  if ($updatedReport.version -ne "0.1.1" -or !$updatedReport.reopened_after_installer -or $updatedReport.visible_version -notmatch "0\.1\.1") { throw "The new version was not installed and reopened" }
+  "Passed: clean NSIS installation; signed-out decoded demo, indexed tagged music and source-v1 playback; seek; four unsafe updates refused with empty download folders; verified in-app update installs and reopens Cari 0.1.1. Real Windows screenshots captured. Protocol and update feeds are loopback fixtures, not deployed services. No physical-speaker or target-PC FPS claim." | Out-File "$proof/RESULT.txt"
 } finally {
   if ($player -and !$player.HasExited) { Stop-Process -Id $player.Id -Force }
   if ($fixture -and !$fixture.HasExited) { Stop-Process -Id $fixture.Id -Force }

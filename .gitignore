@@ -4,6 +4,10 @@ target/
 src-tauri/target/
 test-results/
 playwright-report/
+music-fixture/
+fixture-builds/
+windows-dist/
+windows-proof/
 *.log
 .env
 .DS_Store

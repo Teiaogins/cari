@@ -5,7 +5,7 @@ description = "Cari — a little room to listen"
 authors = ["Cari contributors"]
 license = "GPL-3.0-only"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [lib]
 name = "cari_core"
@@ -19,6 +19,7 @@ required-features = ["desktop"]
 [features]
 default = ["desktop"]
 desktop = ["dep:tauri", "dep:tauri-plugin-dialog", "dep:tauri-plugin-opener", "dep:tauri-build"]
+smoke-test = []
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true, features = [] }
@@ -33,7 +34,10 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 url = "2"
 sha2 = "0.10"
 futures-util = "0.3"
-tokio = { version = "1", features = ["fs", "io-util"] }
+lofty = "0.22"
+walkdir = "2"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+tokio = { version = "1", features = ["fs", "io-util", "sync", "rt", "time"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }

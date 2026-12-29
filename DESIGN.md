@@ -1,16 +1,19 @@
 # Cari — a little room to listen
 
 ## Surface and operating loop
+
 This is a repeated-use Windows **app**, not the later download website.
-First run: choose a backdrop → finish setup → play an offline original or search →
+First run: choose a backdrop and music folder, optionally connect Cloudflare → play an original or search →
 keep a favorite in the local library/playlist → manage up next → adjust preferences.
 Home is an immediately playable starting point. Search explains source limitations
 before playback. Now playing puts cover and lyrics side by side. Settings separates
-appearance, connection details, local-audio EQ and official update status.
+appearance, connection details, universal audio EQ and verified in-app updates.
 
 ## Direction and references
+
 Mood: calm, soft, music-first; warm enough to feel lived in, quiet enough for daily use.
 References inspected 2026-12-29:
+
 - Aeri's **public** home screenshot at `aerimusic.app/img/app/home-tall-1440.webp`:
   dense left navigation; airy translucent gray/teal surfaces; small cover-led rows;
   bottom transport; album cards are the color. No repository source or assets read.
@@ -25,6 +28,7 @@ Deliberate Cari deviation: own waveform identity, original geometric session art
 warm mint action fill, no copied icon/mascot, content or wording.
 
 ## Quantified tokens
+
 - UI: locally bundled Manrope Variable 400/500/600/700/800; Segoe UI fallback.
 - Type scale: 10 / 11 / 12 / 15 / 19 / 30 px; setup headline 35; lyrics 26.
 - Core grid: 4px, sidebar 208px, header 74px, transport 88px,
@@ -43,11 +47,12 @@ warm mint action fill, no copied icon/mascot, content or wording.
 - Identity: original rounded waveform symbol; Cari wordmark and period.
 
 ## Accessibility and performance
+
 Named native controls, visible keyboard focus, dialog Tab containment and Escape,
 text labels for sources, explicit failures instead of pretend successes.
 Minimum app window 760×600; narrow preview also reflows to a compact rail.
-Source video remains visibly embedded while browsing; it is never converted into
-a hidden YouTube audio stream. EQ applies only to direct audio.
+Every source uses the same direct audio graph, so EQ, lyrics, seek and visuals
+work consistently. Source interfaces never silently fall back to another service.
 Test screenshots cover home, setup, playing and mini player. Windows CI captures
 the actual Rust/WebView2 process separately. No hardware FPS claim is made without
 testing the requester's UHD 630 machine.
