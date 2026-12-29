@@ -7,18 +7,18 @@ const audio = readFileSync("public/audio/afterglow.wav");
 const origin = "http://127.0.0.1:18379";
 function release(test) {
   const asset = {
-    name: "Cari_0.1.1_x64-setup.exe",
-    browser_download_url: `${origin}/updates/${test === "wrong-redirect" ? "redirect" : "Cari_0.1.1_x64-setup.exe"}`,
+    name: "Cari_0.1.2_x64-setup.exe",
+    browser_download_url: `${origin}/updates/${test === "wrong-redirect" ? "redirect" : "Cari_0.1.2_x64-setup.exe"}`,
     digest: `sha256:${test === "wrong-digest" ? "0".repeat(64) : hash}`,
   };
   if (test === "missing-digest") delete asset.digest;
   if (test === "wrong-origin")
     asset.browser_download_url = "http://127.0.0.1:18380/updates/wrong.exe";
   return {
-    tag_name: "v0.1.1",
+    tag_name: "v0.1.2",
     draft: false,
     prerelease: false,
-    html_url: "https://github.com/Teiaogins/cari/releases/tag/v0.1.1",
+    html_url: "https://github.com/Teiaogins/cari/releases/tag/v0.1.2",
     assets: [asset],
   };
 }
@@ -38,7 +38,7 @@ http
       });
       return res.end();
     }
-    if (path === "/updates/Cari_0.1.1_x64-setup.exe") {
+    if (path === "/updates/Cari_0.1.2_x64-setup.exe") {
       res.writeHead(200, {
         "content-type": "application/octet-stream",
         "content-length": installer.length,

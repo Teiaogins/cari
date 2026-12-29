@@ -34,6 +34,9 @@ export async function save(state: Saved): Promise<void> {
   if (isTauri()) await invoke("save_state", { state: persisted });
   else localStorage.setItem("cari-state", JSON.stringify(persisted));
 }
+export async function setFrame(background: Saved["background"]): Promise<void> {
+  if (isTauri()) await invoke("set_frame", { background });
+}
 export async function trending(): Promise<Track[]> {
   if (!isTauri())
     throw new Error(
@@ -86,13 +89,13 @@ export interface Download {
   bytes: number;
 }
 export async function version(): Promise<string> {
-  return isTauri() ? invoke("installed_version") : "0.1.0";
+  return isTauri() ? invoke("installed_version") : "0.1.1";
 }
 export async function checkUpdate(feed?: string): Promise<Update> {
   if (!isTauri())
     return {
       status: "private",
-      version: "0.1.0",
+      version: "0.1.1",
       url: null,
       message:
         "Cari is private. Official release checks become available when the repository is public.",

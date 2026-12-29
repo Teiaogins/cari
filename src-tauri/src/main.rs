@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use cari_core::{self as core, updater, Track};
+use cari_core::{self as core, frame, updater, Track};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use tauri::Manager;
@@ -362,6 +362,18 @@ fn set_mini(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
     window.set_always_on_top(enabled).map_err(|e| e.to_string())
 }
 #[tauri::command]
+fn set_frame(window: tauri::WebviewWindow, background: String) -> Result<(), String> {
+    let (r, g, b) = frame::color(&background).ok_or("Unknown background.")?;
+    #[cfg(target_os = "windows")]
+    frame::set_color(
+        window.hwnd().map_err(|e| e.to_string())?.0 as isize,
+        (r, g, b),
+    );
+    window
+        .set_background_color(Some(tauri::window::Color(r, g, b, 255)))
+        .map_err(|e| e.to_string())
+}
+#[tauri::command]
 fn smoke_config(app: tauri::AppHandle) -> Value {
     json!({"enabled":smoke_enabled(),"version":core::VERSION,"session_directory":if smoke_enabled(){online_session(&app).ok()}else{None},"music_folder":if smoke_enabled(){std::env::var("CARI_MUSIC_TEST_DIR").ok()}else{None},"phase":if smoke_enabled(){std::env::var("CARI_SMOKE_PHASE").unwrap_or_default()}else{String::new()},"feed":if smoke_enabled(){std::env::var("CARI_UPDATE_TEST_FEED").ok()}else{None}})
 }
@@ -459,6 +471,8 @@ fn main() {
         }
         return;
     }
+    #[cfg(target_os = "windows")]
+    frame::set_app_id();
     let app = tauri::Builder::default()
         .manage(Downloaded::default())
         .manage(Online::default())
@@ -475,6 +489,14 @@ fn main() {
                 std::fs::remove_dir_all(&session)?;
             }
             std::fs::create_dir_all(session)?;
+            #[cfg(target_os = "windows")]
+            if let Some(window) = app.get_webview_window("main") {
+                let handle = window.hwnd()?.0 as isize;
+                frame::set_icons(handle);
+                if let Some(color) = frame::color("midnight") {
+                    frame::set_color(handle, color);
+                }
+            }
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -500,6 +522,7 @@ fn main() {
             install_update,
             get_lyrics,
             set_mini,
+            set_frame,
             smoke_config,
             smoke_probe_update,
             smoke_report,

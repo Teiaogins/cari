@@ -415,7 +415,7 @@ dependencies = [
 
 [[package]]
 name = "cari"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "image",
@@ -432,6 +432,7 @@ dependencies = [
  "tokio",
  "url",
  "walkdir",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

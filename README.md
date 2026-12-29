@@ -74,9 +74,9 @@ The `Cari-Windows-x64` artifact contains:
   playback, seek and next. A runner/network failure is reported as **not proven**,
   not silently treated as working playback.
 
-The update proof uses separately compiled smoke-only versions 0.1.0 and 0.1.1,
+The update proof uses separately compiled smoke-only versions 0.1.1 and 0.1.2,
 an isolated empty profile, original music and a loopback release/source server.
-The verified good installer must actually install and reopen version 0.1.1.
+The verified good installer must actually install and reopen version 0.1.2.
 Wrong digest, missing digest, wrong initial origin and wrong redirect origin must
 all be refused with no executable left in their download folders. These are
 **local fixtures**, not published releases or a deployed Cloudflare account.
@@ -164,7 +164,9 @@ streaming. IDs are URL-encoded, never used as local paths.
 
 ## Original assets and contributions
 
-All session compositions, covers and the waveform icon are new Cari work.
-Rebuild with `uv run --with pillow python tools/generate_assets.py`.
+The logo is Teiaogins' own design, redrawn as a vector with the same shapes.
+`uv run --with pillow --with playwright python tools/logo.py` rebuilds every size
+of it (app, taskbar, desktop, installer). All session compositions and covers are
+new Cari work; rebuild them with `uv run python tools/generate_assets.py`.
 Manrope is bundled with its OFL license. Dependency licenses remain with their
 owners; see `THIRD_PARTY.md`, `DESIGN.md` and `CONTRIBUTING.md`.

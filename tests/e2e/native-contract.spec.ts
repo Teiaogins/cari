@@ -10,16 +10,16 @@ test("in-app updates need distinct download and install gestures", async ({
       invoke: async (command: string) => {
         (window as any).fixtureCalls.push(command);
         if (command === "smoke_config") return { enabled: false };
-        if (command === "installed_version") return "0.1.0";
+        if (command === "installed_version") return "0.1.1";
         if (command === "check_update")
           return {
             status: "available",
-            version: "0.1.1",
+            version: "0.1.2",
             url: null,
             message: "UI-only fixture",
           };
         if (command === "download_update")
-          return { version: "0.1.1", bytes: 2048, sha256: "a".repeat(64) };
+          return { version: "0.1.2", bytes: 2048, sha256: "a".repeat(64) };
         return null;
       },
     };
@@ -38,7 +38,7 @@ test("in-app updates need distinct download and install gestures", async ({
   await page.getByTestId("download-update").click();
   await expect(page.getByTestId("install-update")).toBeVisible();
   await expect(
-    page.getByText("Cari 0.1.1 verified", { exact: true }),
+    page.getByText("Cari 0.1.2 verified", { exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(() =>
@@ -111,7 +111,7 @@ test("Audius discovery and debounced search show attribution and legal links", a
     (window as any).__TAURI_INTERNALS__ = {
       invoke: async (command: string, args: any) => {
         if (command === "smoke_config") return { enabled: false };
-        if (command === "installed_version") return "0.1.0";
+        if (command === "installed_version") return "0.1.1";
         if (command === "audius_trending") return [song];
         if (command === "audius_search") {
           (window as any).audiusSearches.push(args.query);
@@ -120,7 +120,7 @@ test("Audius discovery and debounced search show attribution and legal links", a
         if (command === "check_update")
           return {
             status: "private",
-            version: "0.1.0",
+            version: "0.1.1",
             url: null,
             message: "Fixture",
           };

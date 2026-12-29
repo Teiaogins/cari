@@ -153,7 +153,7 @@ test("a slow native source result cannot replace a newly selected source", async
         if (command === "check_update")
           return {
             status: "private",
-            version: "0.1.0",
+            version: "0.1.1",
             url: null,
             message: "Fixture",
           };
@@ -189,4 +189,33 @@ test("a slow native source result cannot replace a newly selected source", async
   await expect(
     page.getByRole("button", { name: "Play Stale source result" }),
   ).toHaveCount(0);
+});
+test("every background is dark and the logo loads", async ({ page }) => {
+  for (const name of [
+    "Midnight blue",
+    "Deep sea",
+    "Violet night",
+    "Pure black",
+  ]) {
+    await page.getByRole("button", { name }).click();
+    const levels = await page.locator(".app").evaluate((app) => {
+      const style = getComputedStyle(app);
+      return ["--frame", "--base", "--panel"].flatMap((key) =>
+        style
+          .getPropertyValue(key)
+          .trim()
+          .slice(1)
+          .match(/../g)!
+          .map((part) => parseInt(part, 16)),
+      );
+    });
+    expect(levels).toHaveLength(9);
+    expect(Math.max(...levels)).toBeLessThan(64);
+  }
+  await page.getByTestId("finish-setup").click();
+  expect(
+    await page
+      .locator(".hero .logo")
+      .evaluate((logo: HTMLImageElement) => logo.complete && logo.naturalWidth),
+  ).toBeGreaterThan(0);
 });

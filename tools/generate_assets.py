@@ -1,30 +1,28 @@
-"""Generate Cari's original geometric covers, icon, and six short instrumental demos.
+"""Generate Cari's original geometric covers and six short instrumental demos.
 No Aeri or third-party music/art assets are used. Run on a worker, not shared /work.
 """
 import math
 from pathlib import Path
 import struct
 import wave
-from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parent.parent
 art = root / "public" / "art"
 audio = root / "public" / "audio"
-icons = root / "src-tauri" / "icons"
-for path in [art, audio, icons]:
+for path in [art, audio]:
     path.mkdir(parents=True, exist_ok=True)
 
 covers = [
-    ("afterglow", "#916f5c", "#d9b79a", "#384f50", '<circle cx="260" cy="179" r="109" fill="#f1cfaa"/><path d="M-30 350Q120 180 260 280T550 270V550H-30Z" fill="#7c8d7d"/><path d="M-30 410Q140 245 330 360T550 360V550H-30Z" fill="#3d5c5b"/>', "after\nglow"),
-    ("blue-hour", "#314e6b", "#95b4c5", "#203c54", '<circle cx="285" cy="213" r="128" fill="#a3b7c3"/><circle cx="326" cy="178" r="127" fill="#365674"/><path d="M0 385Q120 333 220 376T500 350V500H0Z" fill="#203e57"/><path d="M0 417Q120 370 250 412T500 401" stroke="#8ba8b4" stroke-width="2" fill="none"/>', "blue\nhour"),
-    ("slow-orbit", "#8a694f", "#e9c99e", "#59483e", '<g fill="none" stroke="#efcaa1" stroke-width="2" transform="rotate(-32 250 250)"><ellipse cx="250" cy="250" rx="205" ry="75"/><ellipse cx="250" cy="250" rx="205" ry="120"/><ellipse cx="250" cy="250" rx="205" ry="166"/></g><circle cx="250" cy="250" r="61" fill="#dfb48a"/><circle cx="407" cy="174" r="16" fill="#f3dbc0"/>', "slow\norbit"),
-    ("soft-focus", "#677c67", "#d8debb", "#40594e", '<g fill="none" stroke="#becbb0" stroke-width="23"><path d="M130 470V160a120 120 0 0 1 240 0v310"/><path d="M178 470V165a72 72 0 0 1 144 0v305"/><path d="M226 470V165a24 24 0 0 1 48 0v305"/></g>', "soft\nfocus"),
-    ("moonwater", "#426868", "#b0ccc2", "#284d51", '<circle cx="250" cy="173" r="80" fill="#cee0d0"/><g stroke="#9dbeb4" stroke-width="2" opacity=".7"><path d="M25 298H475M55 319H445M75 340H425M110 361H390M140 382H360M165 403H335M190 424H310"/></g><path d="M0 276Q120 235 250 278T500 260V292H0Z" fill="#2c5156"/>', "moon\nwater"),
-    ("first-light", "#a78462", "#f3dcb0", "#696a51", '<path d="M70 335a180 180 0 0 1 360 0Z" fill="#efd39b"/><g stroke="#efd39b" stroke-width="2"><path d="M250 120V45M120 160L65 105M380 160L435 105M70 265H5M430 265H495"/></g><path d="M0 350H500V500H0Z" fill="#637462"/><path d="M0 390Q170 325 310 410T500 400V500H0Z" fill="#415d56"/>', "first\nlight"),
+    ("afterglow", "#4a1838", "#ff9d8a", "#0b0a1e", '<circle cx="260" cy="179" r="109" fill="#ff7d6b"/><path d="M-30 350Q120 180 260 280T550 270V550H-30Z" fill="#5b2a78"/><path d="M-30 410Q140 245 330 360T550 360V550H-30Z" fill="#22124a"/>', "after\nglow"),
+    ("blue-hour", "#0d2f7a", "#8cc8ff", "#050a20", '<circle cx="285" cy="213" r="128" fill="#53b7ff"/><circle cx="326" cy="178" r="127" fill="#0c2a70"/><path d="M0 385Q120 333 220 376T500 350V500H0Z" fill="#081540"/><path d="M0 417Q120 370 250 412T500 401" stroke="#53b7ff" stroke-width="2" fill="none"/>', "blue\nhour"),
+    ("slow-orbit", "#2c1070", "#c3b0ff", "#0a0620", '<g fill="none" stroke="#9d83ff" stroke-width="2" transform="rotate(-32 250 250)"><ellipse cx="250" cy="250" rx="205" ry="75"/><ellipse cx="250" cy="250" rx="205" ry="120"/><ellipse cx="250" cy="250" rx="205" ry="166"/></g><circle cx="250" cy="250" r="61" fill="#7c5cff"/><circle cx="407" cy="174" r="16" fill="#dcd2ff"/>', "slow\norbit"),
+    ("soft-focus", "#073f3f", "#7dffd8", "#04121a", '<g fill="none" stroke="#12e8a8" stroke-width="23"><path d="M130 470V160a120 120 0 0 1 240 0v310"/><path d="M178 470V165a72 72 0 0 1 144 0v305"/><path d="M226 470V165a24 24 0 0 1 48 0v305"/></g>', "soft\nfocus"),
+    ("moonwater", "#08405c", "#86e8ff", "#041220", '<circle cx="250" cy="173" r="80" fill="#8ff0ff"/><g stroke="#34c8f0" stroke-width="2" opacity=".7"><path d="M25 298H475M55 319H445M75 340H425M110 361H390M140 382H360M165 403H335M190 424H310"/></g><path d="M0 276Q120 235 250 278T500 260V292H0Z" fill="#062a44"/>', "moon\nwater"),
+    ("first-light", "#4a1450", "#ffc59a", "#0c0820", '<path d="M70 335a180 180 0 0 1 360 0Z" fill="#ff9a5c"/><g stroke="#ff9a5c" stroke-width="2"><path d="M250 120V45M120 160L65 105M380 160L435 105M70 265H5M430 265H495"/></g><path d="M0 350H500V500H0Z" fill="#3a1660"/><path d="M0 390Q170 325 310 410T500 400V500H0Z" fill="#1c0c3c"/>', "first\nlight"),
 ]
 for name, bg, fg, deep, shape, title in covers:
     words = title.split("\n")
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="{bg}"/><stop offset="1" stop-color="{deep}"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter></defs><rect width="500" height="500" fill="url(#b)"/><g opacity=".76">{shape}</g><rect width="500" height="500" filter="url(#grain)" opacity=".45"/><text x="35" y="60" fill="{fg}" font-family="Arial,sans-serif" font-size="12" letter-spacing="4">A LITTLE ROOM TO LISTEN</text><text x="33" y="405" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[0]}</text><text x="33" y="462" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[1]}</text><text x="455" y="462" fill="{fg}" font-family="Arial,sans-serif" font-size="12">0{covers.index((name,bg,fg,deep,shape,title))+1}</text></svg>'''
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="{bg}"/><stop offset="1" stop-color="{deep}"/></linearGradient></defs><rect width="500" height="500" fill="url(#b)"/><g opacity=".9">{shape}</g><text x="35" y="60" fill="{fg}" font-family="Arial,sans-serif" font-size="12" letter-spacing="4">A LITTLE ROOM TO LISTEN</text><text x="33" y="405" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[0]}</text><text x="33" y="462" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[1]}</text><text x="455" y="462" fill="{fg}" font-family="Arial,sans-serif" font-size="12">0{covers.index((name,bg,fg,deep,shape,title))+1}</text></svg>'''
     (art / f"{name}.svg").write_text(svg)
 
 sr = 22050
@@ -60,11 +58,4 @@ for index, (name, *_rest) in enumerate(covers):
         out.setframerate(sr)
         out.writeframes(data)
 
-im = Image.new("RGBA", (512, 512), "#20373e")
-draw = ImageDraw.Draw(im)
-draw.rounded_rectangle((30, 30, 482, 482), radius=135, fill="#c9e5d9")
-for x, h in [(148, 80), (202, 170), (256, 245), (310, 140), (364, 65)]:
-    draw.rounded_rectangle((x - 13, 256 - h // 2, x + 13, 256 + h // 2), radius=13, fill="#294b43")
-im.save(icons / "icon.png")
-im.save(icons / "icon.ico", sizes=[(32, 32), (64, 64), (128, 128), (256, 256)])
-print("Generated six original covers, six 24-second instrumental WAVs, and Cari's icon.")
+print("Generated six original covers and six 24-second instrumental WAVs. Logo: tools/logo.py")

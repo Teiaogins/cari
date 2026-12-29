@@ -39,7 +39,6 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
-  Sparkles,
   Volume2,
   X,
 } from "lucide-react";
@@ -91,6 +90,18 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+function Logo() {
+  return <img className="logo" src="/logo.svg" alt="" draggable={false} />;
+}
+function Bars() {
+  return (
+    <span className="bars" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
   );
 }
 function Cover({
@@ -161,7 +172,7 @@ export default function App() {
   const [cfToken, setCfToken] = useState("");
   const [update, setUpdate] = useState<api.Update | null>(null);
   const [checking, setChecking] = useState(false);
-  const [appVersion, setAppVersion] = useState("0.1.0");
+  const [appVersion, setAppVersion] = useState("0.1.1");
   const [downloaded, setDownloaded] = useState<api.Download | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -189,7 +200,7 @@ export default function App() {
   const smokeStarted = useRef(false);
 
   useEffect(() => {
-    void Promise.all([api.load(), api.version().catch(() => "0.1.0")]).then(
+    void Promise.all([api.load(), api.version().catch(() => "0.1.1")]).then(
       ([s, version]) => {
         setSaved(s);
         setAppVersion(version);
@@ -276,7 +287,7 @@ export default function App() {
     } catch (e) {
       setUpdate({
         status: "private",
-        version: "0.1.0",
+        version: "0.1.1",
         url: null,
         message: `Could not check: ${String(e)}`,
       });
@@ -623,6 +634,9 @@ export default function App() {
     };
   }, [ready, saved.setup, playlistName === null, addTo?.id]);
 
+  useEffect(() => {
+    if (ready) void api.setFrame(saved.background).catch(() => {});
+  }, [ready, saved.background]);
   // This opt-in, local-only smoke path operates the same visible controls as a person.
   // It is never enabled by a URL or remotely supplied content.
   useEffect(() => {
@@ -989,7 +1003,7 @@ export default function App() {
           await wait(500);
         }
         const download = await invoke<api.Download | null>("download_status");
-        if (!download || download.version !== "0.1.1")
+        if (!download || download.version === config.version)
           throw new Error("The update was not downloaded and verified.");
         await report("update-downloaded", {
           ...download,
@@ -1037,11 +1051,7 @@ export default function App() {
               aria-label={`Play ${t.title}`}
             >
               <span className="track-number">
-                {current?.id === t.id && playing ? (
-                  <AudioLines size={15} />
-                ) : (
-                  i + 1
-                )}
+                {current?.id === t.id && playing ? <Bars /> : i + 1}
               </span>
               <Cover track={t} />
               <span className="track-text">
@@ -1119,9 +1129,14 @@ export default function App() {
     );
   return (
     <div
-      className={`app ${saved.background} ${saved.motion ? "motion" : ""} ${compact ? "mini" : ""}`}
+      className={`app ${saved.background} ${saved.motion ? "motion" : ""} ${compact ? "mini" : ""} ${playing ? "is-playing" : ""}`}
     >
       <div className="ambient" aria-hidden="true" />
+      {view === "playing" && current && !compact && (
+        <div className="cover-light" aria-hidden="true" key={current.id}>
+          <Cover track={current} />
+        </div>
+      )}
       <audio
         ref={audio}
         crossOrigin="anonymous"
@@ -1145,9 +1160,7 @@ export default function App() {
       />
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-symbol">
-            <AudioLines size={22} strokeWidth={2.5} />
-          </span>
+          <Logo />
           <span>
             Cari<span className="brand-period">.</span>
           </span>
@@ -1243,17 +1256,26 @@ export default function App() {
           )}
           {view === "home" && (
             <>
-              <div className="page-heading">
+              <section className="hero">
                 <div>
-                  <p className="eyebrow">A little room to listen</p>
                   <h1>
                     Make yourself at home<span className="heading-dot">.</span>
                   </h1>
+                  <p>Free songs from Audius, or your own files.</p>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      const songs = discover.length ? discover : demos;
+                      void play(songs[0], songs.slice(1));
+                    }}
+                  >
+                    <Play size={16} fill="currentColor" /> Play something
+                  </button>
                 </div>
-                <span className="session-mark">
-                  <Sparkles size={15} /> Just press play
-                </span>
-              </div>
+                <div className="hero-logo">
+                  <Logo />
+                </div>
+              </section>
               <div className="mood-tabs">
                 {["For you", "Focus", "Unwind", "Late night"].map((m) => (
                   <button
@@ -1936,9 +1958,7 @@ export default function App() {
               {setting === "about" && (
                 <section className="settings-section about">
                   <div className="about-brand">
-                    <span className="brand-symbol">
-                      <AudioLines size={32} />
-                    </span>
+                    <Logo />
                     <div>
                       <h2>Cari</h2>
                       <p data-testid="installed-version">
@@ -2313,9 +2333,7 @@ export default function App() {
             aria-labelledby="setup-title"
           >
             <div className="setup-top">
-              <span className="brand-symbol">
-                <AudioLines size={28} />
-              </span>
+              <Logo />
               <span>Cari · Make yourself at home</span>
               <span>01 / 01</span>
             </div>
@@ -2508,13 +2526,10 @@ function Backgrounds({
     <div className="backgrounds">
       {(
         [
-          { key: "mist", name: "Coastal mist", desc: "Soft light, open space" },
-          {
-            key: "midnight",
-            name: "Midnight blue",
-            desc: "A deeper kind of quiet",
-          },
-          { key: "dusk", name: "Warm dusk", desc: "For the golden hours" },
+          { key: "midnight", name: "Midnight blue" },
+          { key: "mist", name: "Deep sea" },
+          { key: "dusk", name: "Violet night" },
+          { key: "black", name: "Pure black" },
         ] as const
       ).map((b) => (
         <button
@@ -2531,7 +2546,6 @@ function Backgrounds({
             )}
           </span>
           <strong>{b.name}</strong>
-          <small>{b.desc}</small>
         </button>
       ))}
     </div>

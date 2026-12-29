@@ -18,7 +18,7 @@ export interface Playlist {
 export interface Saved {
   version: 1;
   setup: boolean;
-  background: "mist" | "midnight" | "dusk";
+  background: "midnight" | "mist" | "dusk" | "black";
   motion: boolean;
   volume: number;
   library: Track[];
@@ -30,7 +30,7 @@ export interface Saved {
 export const defaults: Saved = {
   version: 1,
   setup: false,
-  background: "mist",
+  background: "midnight",
   motion: true,
   volume: 0.65,
   library: [],
@@ -117,9 +117,11 @@ export function restore(value: unknown): Saved {
   return {
     ...structuredClone(defaults),
     setup: v.setup === true,
-    background: ["mist", "midnight", "dusk"].includes(v.background ?? "")
+    background: ["midnight", "mist", "dusk", "black"].includes(
+      v.background ?? "",
+    )
       ? v.background!
-      : "mist",
+      : "midnight",
     motion: v.motion !== false,
     volume:
       typeof v.volume === "number" && Number.isFinite(v.volume)

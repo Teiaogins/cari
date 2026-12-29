@@ -39,6 +39,9 @@ describe("local library and playback model", () => {
   it("restores safe defaults from corrupt data", () => {
     expect(restore(null)).toEqual(defaults);
     expect(restore({ volume: 9, background: "bad", eq: [1] }).volume).toBe(1);
+    expect(restore({ background: "bad" }).background).toBe("midnight");
+    expect(restore({ background: "black" }).background).toBe("black");
+    expect(restore({ background: "mist" }).background).toBe("mist");
     expect(restore({ volume: NaN }).volume).toBe(0.65);
   });
   it("keeps only valid tracks and playlists", () => {

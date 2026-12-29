@@ -22,29 +22,32 @@ References inspected 2026-12-29:
 - Cal.com/Notion's soft-consumer app principles, from the design-anchor library:
   filled surface changes rather than outlines; restrained radii; orientation-first nav.
 
-Three directions considered: misty cover-led gray/teal; all-navy technical player;
-warm monochrome listening room. The first serves the requested Aeri-like feel.
-Deliberate Cari deviation: own waveform identity, original geometric session art,
-warm mint action fill, no copied icon/mascot, content or wording.
+Direction since 0.1.1 (requested by Teiaogins): the whole app is dark, and the logo's
+own mint, electric blue and sky blue are the only interface accents. Covers bring
+every other colour. This replaces the earlier gray-green mist and pale mint.
 
 ## Quantified tokens
 
 - UI: locally bundled Manrope Variable 400/500/600/700/800; Segoe UI fallback.
-- Type scale: 10 / 11 / 12 / 15 / 19 / 30 px; setup headline 35; lyrics 26.
+- Type scale: 10 / 11 / 12 / 13 / 15 / 19 / 30 px; home panel 38, setup 35, lyrics 26.
 - Core grid: 4px, sidebar 208px, header 74px, transport 88px,
   content side margins 35px, album gap 18px, section gap 28–31px.
-- Radii: 5px artwork thumbnails / 8–10px controls & covers / 18px dialogs.
-  Filled rounded surfaces, never outlined rounded cards. Focus outline is a state.
-- Dark value ladder: ground #1c272b; neutral base #29383c; raised #35484c;
-  secondary text #abb9bb; body #d0dbdc; primary text #edf3f3.
-- Dominant value contrast, supported by low-chroma cool/green neutrals.
-  Mint action fill #d8eee5; dark green text #213e36. Art owns other hues.
-- Elevation: tinted 8–30px soft shadows only for artwork, dialog and drawer.
-- Motion: hover 160–200ms; ambient transform drift 24s, no animated blur,
-  no WebGL, no continuous JS animation loop. Reduced-motion fully disables it.
+- Radii: 5px artwork thumbnails / 8–10px controls & covers / 18px dialogs and home panel.
+- Backgrounds: Midnight blue (default), Deep sea, Violet night, Pure black. Each sets only
+  `--frame`, `--base`, `--panel` and two glows in `src/style.css`; the rest is shared.
+- `--frame` is also the native title bar colour. `src-tauri/src/frame.rs` repeats the four
+  values and a Rust test compares them with the stylesheet.
+- Text #f1f5ff, secondary #9aa8c7, action mint #23f5b4 with #03140f text, focus #45bcff.
+  Surfaces are translucent blue-white fills (`--fill`, `--fill-2`, `--fill-3`).
+- Elevation: 8–30px soft shadows only for artwork, dialog and drawer.
+- Motion: only `transform` and `opacity` animate. Ambient drift 24s, logo glow while a song
+  plays, three small bars on the playing row. Now Playing's cover light is a 96px copy blurred
+  once and enlarged by the GPU. No `backdrop-filter`, WebGL or JavaScript animation loop.
+  Reduced-motion turns all of it off.
 - Artwork: original, consistent geometric landscapes, moons, arches and orbits;
-  muted dusk palette; own text. Generated source in tools/generate_assets.py.
-- Identity: original rounded waveform symbol; Cari wordmark and period.
+  bright shapes on dark; own text. Generated source in tools/generate_assets.py.
+- Identity: Teiaogins' hexagon, cross and star, drawn once in `tools/logo.py`; 16–24 px icons
+  use fewer, larger shapes. The background is always transparent.
 
 ## Accessibility and performance
 

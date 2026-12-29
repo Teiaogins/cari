@@ -58,17 +58,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force fixture-builds | Out-Null
           $baseSetup = Get-ChildItem src-tauri/target/release/bundle/nsis/*setup.exe | Select-Object -First 1
-          Copy-Item $baseSetup.FullName fixture-builds/Cari-0.1.0-smoke-setup.exe
-          (Get-Content src-tauri/Cargo.toml -Raw).Replace('version = "0.1.0"', 'version = "0.1.1"') | Set-Content src-tauri/Cargo.toml
+          Copy-Item $baseSetup.FullName fixture-builds/Cari-0.1.1-smoke-setup.exe
+          (Get-Content src-tauri/Cargo.toml -Raw).Replace('version = "0.1.1"', 'version = "0.1.2"') | Set-Content src-tauri/Cargo.toml
           $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
-          $config.version = "0.1.1"
+          $config.version = "0.1.2"
           $config | ConvertTo-Json -Depth 20 | Set-Content src-tauri/tauri.conf.json
           npm run tauri build -- --features smoke-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $newSetup = Get-ChildItem src-tauri/target/release/bundle/nsis/*0.1.1*setup.exe | Select-Object -First 1
-          Copy-Item $newSetup.FullName fixture-builds/Cari-0.1.1-smoke-setup.exe
-          "CARI_BASE_INSTALLER=$PWD/fixture-builds/Cari-0.1.0-smoke-setup.exe" | Out-File -Append $env:GITHUB_ENV
-          "CARI_FIXTURE_INSTALLER=$PWD/fixture-builds/Cari-0.1.1-smoke-setup.exe" | Out-File -Append $env:GITHUB_ENV
+          $newSetup = Get-ChildItem src-tauri/target/release/bundle/nsis/*0.1.2*setup.exe | Select-Object -First 1
+          Copy-Item $newSetup.FullName fixture-builds/Cari-0.1.2-smoke-setup.exe
+          "CARI_BASE_INSTALLER=$PWD/fixture-builds/Cari-0.1.1-smoke-setup.exe" | Out-File -Append $env:GITHUB_ENV
+          "CARI_FIXTURE_INSTALLER=$PWD/fixture-builds/Cari-0.1.2-smoke-setup.exe" | Out-File -Append $env:GITHUB_ENV
           python tools/create-music-fixture.py music-fixture
       - name: Run the real Windows exe, prove playback and capture the desktop
         shell: pwsh

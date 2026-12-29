@@ -1,5 +1,6 @@
 //! Cari's original local-file and Cloudflare music core.
 pub mod audius;
+pub mod frame;
 pub mod music;
 pub mod updater;
 use futures_util::StreamExt;
