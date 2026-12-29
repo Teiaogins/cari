@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Cari's own local UI only. No remote web pages receive native privileges.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/Teiaogins/cari" },
+        { "url": "https://github.com/Teiaogins/cari/releases/*" }
+      ]
+    }
+  ]
+}
