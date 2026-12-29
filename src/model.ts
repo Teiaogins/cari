@@ -1,4 +1,4 @@
-export type Provider = "local" | "cloudflare";
+export type Provider = "local" | "cloudflare" | "audius";
 export interface Track {
   id: string;
   title: string;
@@ -104,6 +104,7 @@ export const demos: Track[] = [
 export const providerNames: Record<Provider, string> = {
   local: "On this PC",
   cloudflare: "Cloudflare",
+  audius: "Audius",
 };
 export function time(ms: number | null | undefined): string {
   if (!ms || !Number.isFinite(ms)) return "0:00";
@@ -124,7 +125,9 @@ export function restore(value: unknown): Saved {
       typeof v.volume === "number" && Number.isFinite(v.volume)
         ? Math.max(0, Math.min(1, v.volume))
         : defaults.volume,
-    library: Array.isArray(v.library) ? v.library.filter(validTrack) : [],
+    library: Array.isArray(v.library)
+      ? v.library.map(restoreTrack).filter(validTrack)
+      : [],
     playlists: Array.isArray(v.playlists)
       ? v.playlists
           .filter(
@@ -134,7 +137,10 @@ export function restore(value: unknown): Saved {
               typeof p.name === "string" &&
               Array.isArray(p.tracks),
           )
-          .map((p) => ({ ...p, tracks: p.tracks.filter(validTrack) }))
+          .map((p) => ({
+            ...p,
+            tracks: p.tracks.map(restoreTrack).filter(validTrack),
+          }))
       : [],
     cloudflare: typeof v.cloudflare === "string" ? v.cloudflare : "",
     music_folder: typeof v.music_folder === "string" ? v.music_folder : "",
@@ -144,6 +150,39 @@ export function restore(value: unknown): Saved {
             Number.isFinite(x) ? Math.max(-12, Math.min(12, x)) : 0,
           )
         : defaults.eq,
+  };
+}
+function restoreTrack(value: unknown): unknown {
+  if (
+    value &&
+    typeof value === "object" &&
+    (value as Track).source === "audius" &&
+    typeof (value as Track).id === "string"
+  )
+    return {
+      id: (value as Track).id,
+      source: "audius",
+      title: "Audius track",
+      artist: "Online details load when needed",
+      album: null,
+      duration_ms: null,
+      cover_url: null,
+      url: "",
+    };
+  return value;
+}
+/** Audius terms allow only track IDs to survive a session. No audio, cover URL,
+ * metadata or session cache path goes into playlists/library on disk. */
+export function persistentState(state: Saved): unknown {
+  const ref = (t: Track) =>
+    t.source === "audius" ? { id: t.id, source: "audius" } : t;
+  return {
+    ...state,
+    library: state.library.map(ref),
+    playlists: state.playlists.map((p) => ({
+      ...p,
+      tracks: p.tracks.map(ref),
+    })),
   };
 }
 function validTrack(t: unknown): t is Track {

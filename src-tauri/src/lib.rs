@@ -1,4 +1,5 @@
 //! Cari's original local-file and Cloudflare music core.
+pub mod audius;
 pub mod music;
 pub mod updater;
 use futures_util::StreamExt;
@@ -24,6 +25,24 @@ pub struct Track {
     pub cover_url: Option<String>,
     pub source: String,
     pub url: String,
+}
+pub fn persistent_state(mut state: Value) -> Value {
+    fn ids_only(tracks: &mut Value) {
+        if let Some(tracks) = tracks.as_array_mut() {
+            for track in tracks {
+                if track["source"] == "audius" {
+                    *track = serde_json::json!({"id":track["id"],"source":"audius"});
+                }
+            }
+        }
+    }
+    ids_only(&mut state["library"]);
+    if let Some(playlists) = state["playlists"].as_array_mut() {
+        for playlist in playlists {
+            ids_only(&mut playlist["tracks"]);
+        }
+    }
+    state
 }
 pub fn client() -> Result<Client, String> {
     Client::builder()
@@ -309,6 +328,18 @@ pub async fn lyrics(client: &Client, title: &str, artist: &str) -> Result<Value,
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn audius_persistence_keeps_only_ids() {
+        let track = serde_json::json!({"id":"abc123","source":"audius","title":"Session only","artist":"Artist","cover_url":"https://example.test/cover.jpg","url":"secret-session-path","duration_ms":3000});
+        let saved = persistent_state(
+            serde_json::json!({"version":1,"library":[track.clone()],"playlists":[{"id":"list","tracks":[track]}]}),
+        );
+        let expected = serde_json::json!({"id":"abc123","source":"audius"});
+        assert_eq!(saved["library"][0], expected);
+        assert_eq!(saved["playlists"][0]["tracks"][0], expected);
+        assert!(!saved.to_string().contains("Session only"));
+        assert!(!saved.to_string().contains("secret-session-path"));
+    }
     use std::io::{Read, Write};
     fn fixture(body: &str, status: u16, mime: &str) -> (String, std::thread::JoinHandle<String>) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

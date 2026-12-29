@@ -89,5 +89,69 @@ test("local metadata search filters immediately and batches long libraries", asy
     page.getByRole("button", { name: "Play Lumière", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".track-row")).toHaveCount(1);
-  await expect(page.locator(".source-tabs button")).toHaveCount(2);
+  await expect(page.locator(".source-tabs button")).toHaveCount(3);
+});
+
+test("Audius discovery and debounced search show attribution and legal links", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (globalThis as any).isTauri = true;
+    (window as any).audiusSearches = [];
+    const song = {
+      id: "abc123",
+      title: "Independent fixture",
+      artist: "Fixture artist",
+      album: null,
+      duration_ms: 180000,
+      cover_url: null,
+      source: "audius",
+      url: "https://audius.co/fixture/song",
+    };
+    (window as any).__TAURI_INTERNALS__ = {
+      invoke: async (command: string, args: any) => {
+        if (command === "smoke_config") return { enabled: false };
+        if (command === "installed_version") return "0.1.0";
+        if (command === "audius_trending") return [song];
+        if (command === "audius_search") {
+          (window as any).audiusSearches.push(args.query);
+          return [song];
+        }
+        if (command === "check_update")
+          return {
+            status: "private",
+            version: "0.1.0",
+            url: null,
+            message: "Fixture",
+          };
+        return null;
+      },
+    };
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: /Audius Privacy Policy/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Audius API Terms/ }),
+  ).toBeVisible();
+  await page.getByTestId("finish-setup").click();
+  await expect(page.getByTestId("audius-discovery")).toContainText(
+    "Independent fixture",
+  );
+  await page.getByRole("textbox", { name: "Search music" }).fill("chi");
+  await page.getByRole("button", { name: "Audius", exact: true }).click();
+  await page.getByRole("textbox", { name: "Search music" }).fill("chill");
+  await expect(
+    page.getByRole("button", { name: "Play Independent fixture", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => (window as any).audiusSearches)).toEqual([
+    "chill",
+  ]);
+  await expect(page.locator(".track-row .source-credit")).toHaveText("Audius");
+  await page.getByTestId("settings").click();
+  await page.getByTestId("settings-about").click();
+  await expect(
+    page.getByRole("button", { name: /Audius Privacy Policy/ }),
+  ).toBeVisible();
 });

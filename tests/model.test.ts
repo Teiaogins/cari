@@ -9,8 +9,33 @@ import {
   time,
   searchLocal,
   insideFolder,
+  persistentState,
 } from "../src/model";
 describe("local library and playback model", () => {
+  it("persists only Audius IDs, never session metadata or cache paths", () => {
+    const song = {
+      ...demos[0],
+      id: "abc123",
+      source: "audius" as const,
+      title: "Session title",
+      artist: "Session artist",
+      url: "https://audius.co/artist/song",
+      cover_url: "https://art.example/song.jpg",
+    };
+    const state = {
+      ...defaults,
+      library: [song],
+      playlists: [{ id: "mine", name: "Mine", tracks: [song] }],
+    };
+    const persisted = persistentState(state) as any;
+    expect(persisted.library).toEqual([{ id: "abc123", source: "audius" }]);
+    expect(persisted.playlists[0].tracks).toEqual(persisted.library);
+    expect(JSON.stringify(persisted)).not.toContain("Session title");
+    const restored = restore(persisted);
+    expect(restored.library[0].id).toBe("abc123");
+    expect(restored.library[0].url).toBe("");
+    expect(restored.playlists[0].tracks[0].title).toBe("Audius track");
+  });
   it("restores safe defaults from corrupt data", () => {
     expect(restore(null)).toEqual(defaults);
     expect(restore({ volume: 9, background: "bad", eq: [1] }).volume).toBe(1);

@@ -100,11 +100,27 @@ function Cover({
   track: Track;
   className?: string;
 }) {
+  const [sessionArt, setSessionArt] = useState("");
+  useEffect(() => {
+    let disposed = false;
+    setSessionArt("");
+    if (track.source === "audius" && track.cover_url)
+      void api
+        .sessionCover(track.cover_url)
+        .then((url) => {
+          if (!disposed) setSessionArt(url);
+        })
+        .catch(() => {});
+    return () => {
+      disposed = true;
+    };
+  }, [track.source, track.cover_url]);
+  const cover = track.source === "audius" ? sessionArt : track.cover_url;
   return (
     <div className={`cover ${className}`}>
-      {track.cover_url ? (
+      {cover ? (
         <img
-          src={track.cover_url}
+          src={cover}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
@@ -155,6 +171,10 @@ export default function App() {
   const [listLimit, setListLimit] = useState(200);
   const [lyric, setLyric] = useState({ plain: "", synced: "" });
   const [mood, setMood] = useState("For you");
+  const [discover, setDiscover] = useState<Track[]>([]);
+  const [discoverBusy, setDiscoverBusy] = useState(false);
+  const [discoverError, setDiscoverError] = useState("");
+  const [detailsBusy, setDetailsBusy] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const generation = useRef(0);
   const searchGeneration = useRef(0);
@@ -203,6 +223,52 @@ export default function App() {
     setError(e instanceof Error ? e.message : String(e));
     setBusy(false);
   };
+  async function loadDiscover() {
+    setDiscoverBusy(true);
+    setDiscoverError("");
+    try {
+      setDiscover(await api.trending());
+    } catch (e) {
+      setDiscoverError(String(e instanceof Error ? e.message : e));
+    } finally {
+      setDiscoverBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (ready && saved.setup) void loadDiscover();
+  }, [ready, saved.setup]);
+  async function loadSavedDetails() {
+    const visible =
+      view === "playlist"
+        ? (saved.playlists.find((p) => p.id === activePlaylist)?.tracks ?? [])
+        : saved.library;
+    const refs = visible
+      .filter((t) => t.source === "audius" && !t.url)
+      .slice(0, 20);
+    if (!refs.length) return;
+    setDetailsBusy(true);
+    const found = new Map<string, Track>();
+    try {
+      // Bounded and sequential: reload only user-saved IDs, never crawl a catalog.
+      for (const track of refs)
+        found.set(track.id, await api.resolveTrack(track));
+    } catch (e) {
+      fail(e);
+    } finally {
+      setSaved((s) => ({
+        ...s,
+        library: s.library.map((t) => found.get(t.id) ?? t),
+        playlists: s.playlists.map((p) => ({
+          ...p,
+          tracks: p.tracks.map((t) => found.get(t.id) ?? t),
+        })),
+      }));
+      setDetailsBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (view === "library" || view === "playlist") void loadSavedDetails();
+  }, [view, activePlaylist]);
   const check = useCallback(async () => {
     setChecking(true);
     try {
@@ -233,7 +299,7 @@ export default function App() {
     });
   }, [saved.eq]);
   useEffect(() => {
-    if (!current) return;
+    if (!current || view !== "playing") return;
     let disposed = false;
     setLyric({ plain: "Finding lyrics…", synced: "" });
     void api
@@ -252,12 +318,35 @@ export default function App() {
     return () => {
       disposed = true;
     };
-  }, [current]);
+  }, [current, view]);
   useEffect(() => {
     setListLimit(200);
     if (view === "search" && provider === "local")
       setResults(searchLocal([...saved.library, ...demos], query));
   }, [view, provider, query, saved.library]);
+  useEffect(() => {
+    if (view !== "search" || provider !== "audius" || query.trim().length < 2)
+      return;
+    const ticket = ++searchGeneration.current;
+    const timer = setTimeout(() => {
+      setBusy(true);
+      setError("");
+      void api
+        .search("audius", query, "", "")
+        .then((tracks) => {
+          if (ticket === searchGeneration.current) setResults(tracks);
+        })
+        .catch((e) => {
+          if (ticket === searchGeneration.current) fail(e);
+        })
+        .finally(() => {
+          if (ticket === searchGeneration.current) setBusy(false);
+        });
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [view, provider, query]);
   function connectEq() {
     if (!audio.current) return;
     if (!context.current) {
@@ -300,6 +389,10 @@ export default function App() {
     if (rest) setQueue(rest);
     try {
       {
+        track = await api.resolveTrack(track);
+        if (ticket !== generation.current) return;
+        setCurrent(track);
+        setDuration(track.duration_ms ?? 0);
         let url = await api.audioUrl(track, saved.cloudflare, cfToken);
         // WebKit's media pipeline cannot stream all custom URI schemes. Windows
         // uses the range-capable asset.localhost HTTP handler without this copy.
@@ -542,6 +635,7 @@ export default function App() {
         version: string;
         phase: string;
         music_folder: string | null;
+        session_directory: string | null;
       }>("smoke_config");
       if (!config.enabled) return;
       const click = (id: string) => {
@@ -559,9 +653,9 @@ export default function App() {
       };
       try {
         const target = (selector: string) => {
-          const rect = document
-            .querySelector<HTMLElement>(selector)!
-            .getBoundingClientRect();
+          const element = document.querySelector<HTMLElement>(selector)!;
+          element.scrollIntoView({ block: "center", behavior: "instant" });
+          const rect = element.getBoundingClientRect();
           return {
             client_x: rect.x + rect.width / 2,
             client_y: rect.y + rect.height / 2,
@@ -621,6 +715,9 @@ export default function App() {
           throw new Error(
             "The demo clock advanced but the decoded audio graph was silent. Playback is not proven.",
           );
+        document
+          .querySelector("main")
+          ?.scrollTo({ top: 0, behavior: "instant" });
         await report("home", {
           signed_out: true,
           paused: a.paused,
@@ -667,6 +764,7 @@ export default function App() {
             files_indexed_in_place: true,
           });
         }
+        await play(demos[0]);
         click("now-playing");
         await wait(600);
         await report("lyrics", { instrumental: true });
@@ -776,6 +874,96 @@ export default function App() {
             source: "local protocol stand-in, not deployed Cloudflare",
           });
         }
+        const onlineProof: {
+          signed_out: boolean;
+          query: string;
+          search_results: number;
+          tracks: Record<string, unknown>[];
+          proven: boolean;
+          error?: string;
+          note: string;
+        } = {
+          signed_out: true,
+          query: "chill",
+          search_results: 0,
+          tracks: [],
+          proven: false,
+          note: "Live Audius API and session cache; no account, cookies, key or saved audio. Decoded signal is not physical speaker proof.",
+        };
+        try {
+          const candidates = await api.search(
+            "audius",
+            onlineProof.query,
+            "",
+            "",
+          );
+          onlineProof.search_results = candidates.length;
+          if (candidates.length < 3)
+            throw new Error(
+              "Audius returned fewer than three streamable search results.",
+            );
+          let nextProven = false;
+          for (const [i, song] of candidates.slice(0, 3).entries()) {
+            if (i !== 1 || !nextProven)
+              await play(song, candidates.slice(i + 1));
+            await wait(2800);
+            const media = audio.current!;
+            const beforeSeek = media.currentTime;
+            const advanced =
+              !media.paused && beforeSeek > 1 && signal() > 0.0001;
+            const seekTo = Math.min(12, Math.max(2, media.duration / 2));
+            seek(seekTo * 1000);
+            await wait(900);
+            const seekProven =
+              Number.isFinite(seekTo) && media.currentTime >= seekTo;
+            onlineProof.tracks.push({
+              id: song.id,
+              current_time: media.currentTime,
+              before_seek: beforeSeek,
+              seek_seconds: seekTo,
+              seek_proven: seekProven,
+              decoded_signal_rms: signal(),
+              advanced,
+              source: "audius",
+              session_cache: true,
+              media_error: media.error
+                ? { code: media.error.code, message: media.error.message }
+                : null,
+              visible_error:
+                document.querySelector('[role="alert"]')?.textContent ?? null,
+            });
+            if (i === 0 && advanced) {
+              document
+                .querySelector<HTMLButtonElement>('[aria-label="Next track"]')!
+                .click();
+              for (let n = 0; n < 180; n++) {
+                if (
+                  currentRef.current?.id === candidates[1].id &&
+                  !media.paused &&
+                  media.currentTime > 1
+                ) {
+                  nextProven = true;
+                  break;
+                }
+                await wait(500);
+              }
+              onlineProof.tracks[0].next_proven = nextProven;
+            }
+          }
+          onlineProof.proven =
+            nextProven &&
+            onlineProof.tracks.every(
+              (t) => t.advanced === true && t.seek_proven === true,
+            );
+        } catch (e) {
+          onlineProof.error = String(e);
+        }
+        setView("playing");
+        await wait(500);
+        await report("audius", {
+          ...onlineProof,
+          session_directory: config.session_directory,
+        });
         const negativeResults = [];
         for (const name of [
           "wrong-digest",
@@ -862,7 +1050,16 @@ export default function App() {
               </span>
             </button>
             <span className="album-column">
-              {t.album ?? providerNames[t.source]}
+              {t.source === "audius" ? (
+                <button
+                  className="source-credit"
+                  onClick={() => void api.openUrl(t.url || "https://audius.co")}
+                >
+                  Audius <ExternalLink size={10} />
+                </button>
+              ) : (
+                (t.album ?? providerNames[t.source])
+              )}
             </span>
             <span className="duration">{time(t.duration_ms)}</span>
             <IconButton
@@ -1068,6 +1265,71 @@ export default function App() {
                   </button>
                 ))}
               </div>
+              <section
+                className="audius-discovery"
+                data-testid="audius-discovery"
+              >
+                <div className="section-heading">
+                  <div>
+                    <p className="eyebrow">Independent sounds, wide open</p>
+                    <h2>Trending on Audius</h2>
+                    <p>Free to stream. No account. Yours to discover.</p>
+                  </div>
+                  <button
+                    className="text-button"
+                    disabled={discoverBusy}
+                    onClick={() => void loadDiscover()}
+                  >
+                    <RefreshCw
+                      size={14}
+                      className={discoverBusy ? "spin" : ""}
+                    />
+                    {discoverBusy ? "Finding music…" : "Refresh"}
+                  </button>
+                </div>
+                {discover.length > 0 ? (
+                  <div className="album-grid">
+                    {discover.slice(0, 5).map((t, i) => (
+                      <div className="discovery-card" key={t.id}>
+                        <button
+                          className="album-card"
+                          onClick={() => void play(t, discover.slice(i + 1))}
+                        >
+                          <div className="album-art">
+                            <Cover track={t} />
+                            <span className="art-play">
+                              <Play size={22} fill="currentColor" />
+                            </span>
+                          </div>
+                          <strong>{t.title}</strong>
+                          <small>{t.artist}</small>
+                        </button>
+                        <button
+                          className="source-credit"
+                          onClick={() =>
+                            void api.openUrl(t.url || "https://audius.co")
+                          }
+                        >
+                          Audius <ExternalLink size={10} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="discovery-status">
+                    {discoverBusy ? (
+                      <LoaderCircle className="spin" size={18} />
+                    ) : (
+                      <AudioLines size={18} />
+                    )}
+                    <span>
+                      {discoverBusy
+                        ? "Finding independent music…"
+                        : discoverError || "No streamable tracks right now."}
+                    </span>
+                  </div>
+                )}
+              </section>
               <section>
                 <div className="section-heading">
                   <div>
@@ -1203,7 +1465,7 @@ export default function App() {
                 </div>
               </div>
               <div className="source-tabs" aria-label="Music source">
-                {(["local", "cloudflare"] as Provider[]).map((p) => (
+                {(["local", "audius", "cloudflare"] as Provider[]).map((p) => (
                   <button
                     className={p === provider ? "selected" : ""}
                     key={p}
@@ -1224,7 +1486,9 @@ export default function App() {
                 <span>
                   {provider === "cloudflare"
                     ? "Your own catalog, served with Cari's open Cloudflare source. Set its URL in Settings → Sources."
-                    : "Instantly find songs, artists and albums in your indexed folders and saved music."}
+                    : provider === "audius"
+                      ? "Independent music on Audius. Signed-out, session-only streaming · No offline downloads. Search filters automatically after you type."
+                      : "Instantly find songs, artists and albums in your indexed folders and saved music."}
                 </span>
               </div>
               <form
@@ -1304,6 +1568,18 @@ export default function App() {
                   </button>
                 </div>
               )}
+              {saved.library.some((t) => t.source === "audius" && !t.url) && (
+                <button
+                  className="text-button details-loader"
+                  disabled={detailsBusy}
+                  onClick={() => void loadSavedDetails()}
+                >
+                  {detailsBusy
+                    ? "Loading saved Audius details…"
+                    : "Load next saved Audius details"}{" "}
+                  <RefreshCw size={13} />
+                </button>
+              )}
               {rows(saved.library, "Your favorites live here.")}
             </>
           )}
@@ -1314,7 +1590,8 @@ export default function App() {
                   <p className="eyebrow">Your playlist</p>
                   <h1>{selectedPlaylist.name}</h1>
                   <p>
-                    {selectedPlaylist.tracks.length} tracks · Only on this PC
+                    {selectedPlaylist.tracks.length} tracks · Playlist saved on
+                    this PC
                   </p>
                 </div>
                 <button
@@ -1330,6 +1607,20 @@ export default function App() {
                   <Play size={17} fill="currentColor" /> Play
                 </button>
               </div>
+              {selectedPlaylist.tracks.some(
+                (t) => t.source === "audius" && !t.url,
+              ) && (
+                <button
+                  className="text-button details-loader"
+                  disabled={detailsBusy}
+                  onClick={() => void loadSavedDetails()}
+                >
+                  {detailsBusy
+                    ? "Loading saved Audius details…"
+                    : "Load next saved Audius details"}{" "}
+                  <RefreshCw size={13} />
+                </button>
+              )}
               {rows(selectedPlaylist.tracks, "Start with one good song.")}
               {selectedPlaylist.tracks.length > 0 && (
                 <div className="playlist-edit">
@@ -1379,7 +1670,20 @@ export default function App() {
                 <div className="now-art">
                   <Cover track={current} />
                   <div className="now-meta">
-                    <p>{providerNames[current.source]}</p>
+                    <p>
+                      {current.source === "audius" ? (
+                        <button
+                          className="source-credit"
+                          onClick={() =>
+                            void api.openUrl(current.url || "https://audius.co")
+                          }
+                        >
+                          Streaming from Audius <ExternalLink size={12} />
+                        </button>
+                      ) : (
+                        providerNames[current.source]
+                      )}
+                    </p>
                     <h1>{current.title}</h1>
                     <h3>{current.artist}</h3>
                     <div>
@@ -1756,6 +2060,27 @@ export default function App() {
                     separate signing key. Installers are unsigned; Windows may
                     show SmartScreen.
                   </p>
+                  <div className="audius-legal">
+                    <strong>Audius · Independent music, streamed online</strong>
+                    <p>
+                      Audio, artwork and metadata are cached only for this
+                      session. No offline downloads. Saved songs and playlists
+                      keep only track IDs and reload details online. Audius
+                      availability and rate limits apply.
+                    </p>
+                    <button
+                      className="text-button"
+                      onClick={() => void api.openUrl(api.AUDIUS_PRIVACY)}
+                    >
+                      Audius Privacy Policy <ExternalLink size={12} />
+                    </button>
+                    <button
+                      className="text-button"
+                      onClick={() => void api.openUrl(api.AUDIUS_TERMS)}
+                    >
+                      Audius API Terms <ExternalLink size={12} />
+                    </button>
+                  </div>
                 </section>
               )}
             </>
@@ -1869,6 +2194,17 @@ export default function App() {
               </small>
             </span>
           </button>
+          {current?.source === "audius" && (
+            <button
+              className="source-credit transport-credit"
+              aria-label="Open this song on Audius"
+              onClick={() =>
+                void api.openUrl(current.url || "https://audius.co")
+              }
+            >
+              Audius <ExternalLink size={10} />
+            </button>
+          )}
           {current && (
             <IconButton
               label={liked(current) ? "Unsave track" : "Save track"}
@@ -2062,8 +2398,21 @@ export default function App() {
             <p className="fine-print">
               Your files stay in their original folder. Background, music folder
               and Cloudflare connection can all be changed later. No account
-              needed.
+              needed. Opening Now Playing looks up lyrics using the song title
+              and artist on LRCLIB.
             </p>
+            <div className="setup-online-note">
+              Online discovery uses Audius, with session-only streaming and no
+              offline downloads.
+              <span>
+                <button onClick={() => void api.openUrl(api.AUDIUS_PRIVACY)}>
+                  Audius Privacy Policy <ExternalLink size={10} />
+                </button>
+                <button onClick={() => void api.openUrl(api.AUDIUS_TERMS)}>
+                  Audius API Terms <ExternalLink size={10} />
+                </button>
+              </span>
+            </div>
           </section>
         </div>
       )}

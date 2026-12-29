@@ -6,6 +6,18 @@ use tauri::Manager;
 
 #[derive(Default)]
 struct Downloaded(tokio::sync::Mutex<Option<updater::VerifiedDownload>>);
+struct Online {
+    art: tokio::sync::Semaphore,
+    audio: tokio::sync::Mutex<()>,
+}
+impl Default for Online {
+    fn default() -> Self {
+        Self {
+            art: tokio::sync::Semaphore::new(3),
+            audio: tokio::sync::Mutex::new(()),
+        }
+    }
+}
 fn data_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map_err(|e| e.to_string())
 }
@@ -41,7 +53,8 @@ async fn save_state(app: tauri::AppHandle, state: Value) -> Result<(), String> {
     if state["version"] != 1 {
         return Err("Unknown library format.".into());
     }
-    let bytes = serde_json::to_vec_pretty(&state).map_err(|e| e.to_string())?;
+    let bytes =
+        serde_json::to_vec_pretty(&core::persistent_state(state)).map_err(|e| e.to_string())?;
     if bytes.len() > 5 * 1024 * 1024 {
         return Err("The library exceeds 5 MB. Remove some saved items.".into());
     }
@@ -65,6 +78,46 @@ async fn search_tracks(
     token: String,
 ) -> Result<Vec<Track>, String> {
     core::search(&core::client()?, &provider, &query, &base, &token).await
+}
+fn online_session(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(cache_path(app)?.join("audius-session"))
+}
+#[tauri::command]
+async fn audius_trending() -> Result<Vec<Track>, String> {
+    core::audius::trending().await
+}
+#[tauri::command]
+async fn audius_search(query: String) -> Result<Vec<Track>, String> {
+    core::audius::search(&query).await
+}
+#[tauri::command]
+async fn audius_track(id: String) -> Result<Track, String> {
+    core::audius::track(&id).await
+}
+#[tauri::command]
+async fn audius_prepare(
+    app: tauri::AppHandle,
+    online: tauri::State<'_, Online>,
+    id: String,
+) -> Result<String, String> {
+    let _lock = online.audio.lock().await;
+    let session = online_session(&app)?.join("audio");
+    let path = core::audius::prepare(&id, &session).await?;
+    core::music::prune_cache(&session, std::path::Path::new(&path), 512 * 1024 * 1024);
+    Ok(path)
+}
+#[tauri::command]
+async fn audius_art(
+    app: tauri::AppHandle,
+    online: tauri::State<'_, Online>,
+    url: String,
+) -> Result<String, String> {
+    let _permit = online
+        .art
+        .acquire()
+        .await
+        .map_err(|_| "Session artwork is unavailable.")?;
+    core::audius::art(&url, &online_session(&app)?.join("covers")).await
 }
 #[tauri::command]
 async fn cache_cloudflare(
@@ -155,27 +208,7 @@ fn selected_feed(request: Option<String>) -> Result<(String, updater::Policy), S
             None
         }
     });
-    if let Some(feed) = request {
-        #[cfg(feature = "smoke-test")]
-        if smoke_enabled() {
-            let url = url::Url::parse(&feed).map_err(|_| "Invalid local test feed.")?;
-            if url.scheme() == "http"
-                && matches!(url.host_str(), Some("127.0.0.1" | "localhost"))
-                && url.username().is_empty()
-                && url.password().is_none()
-            {
-                return Ok((
-                    feed,
-                    updater::Policy::Fixture {
-                        origin: url.origin().ascii_serialization(),
-                    },
-                ));
-            }
-        }
-        let _ = feed;
-        return Err("Custom update feeds are not available in a normal Cari build.".into());
-    }
-    Ok((core::OFFICIAL_FEED.into(), updater::Policy::Official))
+    updater::select_feed(request, smoke_enabled())
 }
 #[tauri::command]
 fn installed_version() -> &'static str {
@@ -329,8 +362,8 @@ fn set_mini(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
     window.set_always_on_top(enabled).map_err(|e| e.to_string())
 }
 #[tauri::command]
-fn smoke_config() -> Value {
-    json!({"enabled":smoke_enabled(),"version":core::VERSION,"music_folder":if smoke_enabled(){std::env::var("CARI_MUSIC_TEST_DIR").ok()}else{None},"phase":if smoke_enabled(){std::env::var("CARI_SMOKE_PHASE").unwrap_or_default()}else{String::new()},"feed":if smoke_enabled(){std::env::var("CARI_UPDATE_TEST_FEED").ok()}else{None}})
+fn smoke_config(app: tauri::AppHandle) -> Value {
+    json!({"enabled":smoke_enabled(),"version":core::VERSION,"session_directory":if smoke_enabled(){online_session(&app).ok()}else{None},"music_folder":if smoke_enabled(){std::env::var("CARI_MUSIC_TEST_DIR").ok()}else{None},"phase":if smoke_enabled(){std::env::var("CARI_SMOKE_PHASE").unwrap_or_default()}else{String::new()},"feed":if smoke_enabled(){std::env::var("CARI_UPDATE_TEST_FEED").ok()}else{None}})
 }
 #[tauri::command]
 async fn smoke_probe_update(app: tauri::AppHandle, case: String) -> Result<Value, String> {
@@ -383,6 +416,7 @@ fn proof_path(stage: &str) -> Result<PathBuf, String> {
         "lyrics",
         "about",
         "cloudflare",
+        "audius",
         "update-negative",
         "update-downloaded",
         "install-ready",
@@ -425,14 +459,35 @@ fn main() {
         }
         return;
     }
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(Downloaded::default())
+        .manage(Online::default())
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .setup(|app| {
+            // Never restore online media from a previous session, including after a crash.
+            let session = online_session(app.handle()).map_err(std::io::Error::other)?;
+            if session.exists() {
+                std::fs::remove_dir_all(&session)?;
+            }
+            std::fs::create_dir_all(session)?;
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             load_state,
             save_state,
             search_tracks,
+            audius_trending,
+            audius_search,
+            audius_track,
+            audius_prepare,
+            audius_art,
             cache_cloudflare,
             prepare_demo,
             import_music,
@@ -450,6 +505,14 @@ fn main() {
             smoke_report,
             smoke_ack
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("Cari could not start");
+    let session = online_session(app.handle()).ok();
+    app.run(move |_, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            if let Some(directory) = &session {
+                let _ = std::fs::remove_dir_all(directory);
+            }
+        }
+    });
 }

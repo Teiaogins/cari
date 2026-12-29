@@ -24,6 +24,31 @@ pub enum Policy {
         origin: String,
     },
 }
+pub fn select_feed(
+    request: Option<String>,
+    smoke_enabled: bool,
+) -> Result<(String, Policy), String> {
+    if let Some(feed) = request {
+        #[cfg(feature = "smoke-test")]
+        if smoke_enabled {
+            let url = Url::parse(&feed).map_err(|_| "Invalid local test feed.")?;
+            if url.scheme() == "http"
+                && matches!(url.host_str(), Some("127.0.0.1" | "localhost"))
+                && credentials_absent(&url)
+            {
+                return Ok((
+                    feed,
+                    Policy::Fixture {
+                        origin: url.origin().ascii_serialization(),
+                    },
+                ));
+            }
+        }
+        let _ = (feed, smoke_enabled);
+        return Err("Custom update feeds are not available in a normal Cari build.".into());
+    }
+    Ok((crate::OFFICIAL_FEED.into(), Policy::Official))
+}
 #[derive(Debug)]
 pub struct Candidate {
     pub version: String,
@@ -303,6 +328,14 @@ pub async fn download(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(feature = "smoke-test"))]
+    #[test]
+    fn normal_build_cannot_activate_a_fixture_even_with_smoke_input() {
+        for flag in [false, true] {
+            assert!(select_feed(Some("http://127.0.0.1:18379/latest".into()), flag).is_err());
+            assert_eq!(select_feed(None, flag).unwrap().0, crate::OFFICIAL_FEED);
+        }
+    }
     use std::io::Write;
     fn release() -> Value {
         serde_json::json!({"tag_name":"v9.9.9","draft":false,"prerelease":false,"html_url":"https://github.com/Teiaogins/cari/releases/tag/v9.9.9","assets":[{"name":"Cari_9.9.9_x64-setup.exe","browser_download_url":"https://github.com/Teiaogins/cari/releases/download/v9.9.9/Cari_9.9.9_x64-setup.exe","digest":format!("sha256:{}","a".repeat(64))}]})

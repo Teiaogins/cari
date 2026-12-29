@@ -10,6 +10,9 @@ inspired by Aeri's public screenshots. GPL-3.0. The repository stays private;
   cover tags, instant accent-insensitive search, add files and rescan folder.
   Originals stay where they are. Six original 24-second Cari sessions are included.
 - Your Cloudflare library, using Cari's open source-v1 protocol below.
+- Audius trending, debounced search, artist/cover credits and signed-out public
+  streaming through the same player, queue, seek, EQ and lyrics engine. Gated,
+  restricted and non-streamable tracks are filtered; there is no fallback or bypass.
 - Home, library, local playlists, reorderable queue, seek, repeat/shuffle, volume,
   mini player, lyrics and local LRC, 10-band EQ on **every** source.
 - First-run folder and optional Cloudflare setup, three backdrops, inexpensive
@@ -18,9 +21,17 @@ inspired by Aeri's public screenshots. GPL-3.0. The repository stays private;
   updates. Download and SHA-256 verification happen in Cari. A **separate
   Install & restart click** runs setup and reopens the app.
 
-Cari has no advertising, account, tracking or third-party-service playback.
+Cari has no advertising, account or tracking.
 Only add audio you own or have permission to use. LRCLIB supplies optional
 lyrics; Cari never uses Aeri's lyrics service.
+
+Audius uses no API key, login or cookies in Cari. Its API and content nodes see
+your music requests. Read the [Audius Privacy Policy](https://audius.co/legal/privacy-policy)
+and [API Terms](https://audius.co/documents/ApiTerms.pdf), also linked in setup and
+Settings → About. Audius audio, artwork and metadata last only for the current
+session. No downloads or offline Audius songs. Saved songs/playlists keep only
+track IDs, then reload details online when shown or played (20 saved IDs per
+explicit detail-load batch). Rate limits (429) and offline failures are visible.
 
 ## Run and check
 
@@ -59,6 +70,9 @@ The `Cari-Windows-x64` artifact contains:
 - `windows-proof/`: screenshots and JSON from the actual installed Rust/WebView2
   app: signed-out decoded audio (media time + RMS), real folder tags/cover and
   seek, authenticated source-v1 playback, and in-app update refusal/install/restart.
+  `audius.json` separately records live signed-out search, three songs' decoded
+  playback, seek and next. A runner/network failure is reported as **not proven**,
+  not silently treated as working playback.
 
 The update proof uses separately compiled smoke-only versions 0.1.0 and 0.1.1,
 an isolated empty profile, original music and a loopback release/source server.
@@ -100,6 +114,18 @@ signed-out official updates are unavailable; no token is put in the app.
   playing Windows-locked file can survive until a later prune.
 - Embedded covers: at most 5 MB / 16 megapixels, resized to 512 px JPEG in
   app-cache `covers/`. Removing a library entry does not delete original music.
+- Audius media goes into a separate bounded `audius-session/` cache, removed at
+  normal app exit and always cleared before a new session (also clears crash
+  leftovers). A single-instance guard prevents two Cari windows sharing it.
+  WebView2 runs in private mode so browser media/art caches do not persist.
+  Audius metadata is never serialized; native and frontend persistence both
+  reduce Audius entries to `{id, source}`. Playback revalidates public availability
+  online even on a session cache hit. No cached track can be exported or played
+  offline through Cari.
+- Audius API, audio and artwork URLs require HTTPS. Every redirect is checked,
+  resolved and pinned to public addresses, with no credentials, cookies or
+  ambient proxy. Responses are size/MIME bounded. Streams are prepared in full
+  before playback (150 MB maximum), then seek locally; not instant streaming.
 - Cloudflare URL is saved; its optional Bearer token stays **only in memory**.
   No token is placed in a URL, artwork request or saved state. Native source
   redirects are disabled so they cannot forward the token to another origin.

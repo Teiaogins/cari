@@ -2249,3 +2249,89 @@ main::-webkit-scrollbar-thumb {
 .art-label {
   display: none;
 }
+.audius-discovery {
+  margin-bottom: 34px;
+}
+.audius-discovery .eyebrow {
+  font-size: 9px;
+  margin-bottom: 7px;
+}
+.discovery-card {
+  min-width: 0;
+}
+.discovery-card .album-card {
+  width: 100%;
+}
+.discovery-card .album-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.source-credit {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  color: #b8dbcf;
+  font-size: 10px;
+  margin-top: 8px;
+  padding: 0;
+}
+.discovery-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  background: #e3f3ec08;
+  border-radius: 9px;
+  font-size: 11px;
+  color: #abc3c1;
+}
+.details-loader {
+  margin: 0 0 20px;
+}
+.transport-credit {
+  margin: 0 4px;
+  flex-shrink: 0;
+  font-size: 9px;
+}
+.audius-legal {
+  padding: 20px 0 0;
+  margin-top: 25px;
+  border-top: 1px solid #deeee912;
+  color: #a8c1bf;
+  font-size: 11px;
+}
+.audius-legal strong {
+  color: #d2e5df;
+  font-weight: 600;
+}
+.audius-legal p {
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 9px 0 14px;
+  max-width: 650px;
+}
+.audius-legal .text-button {
+  margin-right: 20px;
+  display: inline-flex;
+  font-size: 10px;
+}
+.setup-online-note {
+  margin-top: 13px;
+  font-size: 9px;
+  color: #a5bfbc;
+  line-height: 1.8;
+}
+.setup-online-note > span {
+  display: flex;
+  gap: 18px;
+}
+.setup-online-note button {
+  padding: 0;
+  font-size: 9px;
+  color: #c1e1d5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

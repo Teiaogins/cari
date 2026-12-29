@@ -42,8 +42,8 @@ try {
   if (!(Test-Path $installed)) { throw "The installer did not install cari.exe at $installed" }
   "Installed successfully with NSIS into a clean per-user directory." | Out-File "$proof/install.txt"
   $player = Start-Process $installed -ArgumentList "--smoke-test" -PassThru
-  $deadline = (Get-Date).AddSeconds(300)
-  foreach ($stage in @("setup", "ready", "home", "folder", "lyrics", "about", "cloudflare", "update-negative", "update-downloaded", "install-ready", "updated")) {
+  $deadline = (Get-Date).AddSeconds(600)
+  foreach ($stage in @("setup", "ready", "home", "folder", "lyrics", "about", "cloudflare", "audius", "update-negative", "update-downloaded", "install-ready", "updated")) {
     $report = Join-Path $proof "$stage.json"
     while (!(Test-Path $report)) {
       if (Test-Path "$proof/failure.json") { throw (Get-Content "$proof/failure.json" -Raw) }
@@ -67,6 +67,14 @@ try {
     $bitmap.Save((Join-Path $proof "$stage.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose(); $bitmap.Dispose()
     Get-Content $report
+    if ($stage -eq "home" -and (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+      & ffmpeg -hide_banner -loglevel error -y -f gdigrab -framerate 12 -i desktop -t 8 -vf "scale=1280:-2" -c:v libx264 -preset ultrafast "$proof/motion.mp4"
+      if ($LASTEXITCODE -eq 0) {
+        & ffmpeg -hide_banner -loglevel error -y -i "$proof/motion.mp4" -vf "fps=0.5,scale=400:-1,tile=4x1" -frames:v 1 "$proof/motion-frames.png"
+        & ffmpeg -hide_banner -loglevel error -y -i "$proof/motion.mp4" -vf "fps=8,scale=960:-1:flags=lanczos" "$proof/motion.gif"
+      } else { Write-Warning "Desktop recording was unavailable; actual window stills remain in the artifact." }
+      $global:LASTEXITCODE = 0
+    }
     if ($stage -eq "setup" -or $stage -eq "ready" -or $stage -eq "install-ready") {
       $target = Get-Content $report -Raw | ConvertFrom-Json
       $origin = [CariWindow+POINT]::new()
@@ -90,7 +98,13 @@ try {
   if ($negative.cases.Count -ne 4 -or @($negative.cases | Where-Object { !$_.refused -or $_.remaining_files -ne 0 }).Count -ne 0) { throw "Updater negative cases did not all refuse and delete" }
   $updatedReport = Get-Content "$proof/updated.json" -Raw | ConvertFrom-Json
   if ($updatedReport.version -ne "0.1.1" -or !$updatedReport.reopened_after_installer -or $updatedReport.visible_version -notmatch "0\.1\.1") { throw "The new version was not installed and reopened" }
-  "Passed: clean NSIS installation; signed-out decoded demo, indexed tagged music and source-v1 playback; seek; four unsafe updates refused with empty download folders; verified in-app update installs and reopens Cari 0.1.1. Real Windows screenshots captured. Protocol and update feeds are loopback fixtures, not deployed services. No physical-speaker or target-PC FPS claim." | Out-File "$proof/RESULT.txt"
+  $audiusReport = Get-Content "$proof/audius.json" -Raw | ConvertFrom-Json
+  if (!$audiusReport.proven) { "Live Audius playback NOT fully proven. See audius.json for exactly which search/play/seek/next checks succeeded or failed. This does not claim working playback." | Tee-Object "$proof/AUDIUS-NOT-PROVEN.txt" }
+  $player.CloseMainWindow() | Out-Null
+  if (!$player.WaitForExit(10000)) { throw "Cari did not close normally for the session-cleanup check" }
+  if (!$audiusReport.session_directory -or (Test-Path $audiusReport.session_directory)) { throw "The Audius session cache was not deleted when Cari closed" }
+  "Normal Windows app close removed the Audius session cache directory. Crash leftovers are separately cleared before startup." | Out-File "$proof/session-cleanup.txt"
+  "Passed: clean NSIS installation; signed-out decoded demo, indexed tagged music and source-v1 playback; seek; four unsafe updates refused with empty download folders; verified in-app update installs and reopens Cari 0.1.1. Live Audius outcome is separate in audius.json. Real Windows screenshots captured. Protocol and update feeds are loopback fixtures, not deployed services. No physical-speaker or target-PC FPS claim." | Out-File "$proof/RESULT.txt"
 } finally {
   if ($player -and !$player.HasExited) { Stop-Process -Id $player.Id -Force }
   if ($fixture -and !$fixture.HasExited) { Stop-Process -Id $fixture.Id -Force }

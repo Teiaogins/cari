@@ -10,7 +10,9 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://github.com/Teiaogins/cari" },
-        { "url": "https://github.com/Teiaogins/cari/releases/*" }
+        { "url": "https://github.com/Teiaogins/cari/releases/*" },
+        { "url": "https://audius.co" },
+        { "url": "https://audius.co/*" }
       ]
     }
   ]

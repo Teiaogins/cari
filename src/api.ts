@@ -2,11 +2,15 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   defaults,
   restore,
+  persistentState,
   type Saved,
   type Track,
   type Provider,
 } from "./model";
 import { nativeCover, sourceFor } from "./sources";
+import { convertFileSrc } from "@tauri-apps/api/core";
+export const AUDIUS_PRIVACY = "https://audius.co/legal/privacy-policy";
+export const AUDIUS_TERMS = "https://audius.co/documents/ApiTerms.pdf";
 export { isTauri };
 export async function load(): Promise<Saved> {
   try {
@@ -26,8 +30,33 @@ export async function load(): Promise<Saved> {
   }
 }
 export async function save(state: Saved): Promise<void> {
-  if (isTauri()) await invoke("save_state", { state });
-  else localStorage.setItem("cari-state", JSON.stringify(state));
+  const persisted = persistentState(state);
+  if (isTauri()) await invoke("save_state", { state: persisted });
+  else localStorage.setItem("cari-state", JSON.stringify(persisted));
+}
+export async function trending(): Promise<Track[]> {
+  if (!isTauri())
+    throw new Error(
+      "Audius discovery and streaming are available in the Windows app.",
+    );
+  const tracks = await invoke<Track[]>("audius_trending");
+  return Array.isArray(tracks) ? tracks : [];
+}
+export async function resolveTrack(track: Track): Promise<Track> {
+  if (track.source !== "audius") return track;
+  if (!isTauri()) throw new Error("Play Audius songs in the Windows app.");
+  return invoke("audius_track", { id: track.id });
+}
+const artRequests = new Map<string, Promise<string>>();
+export async function sessionCover(url: string): Promise<string> {
+  if (!isTauri()) return "";
+  let request = artRequests.get(url);
+  if (!request) {
+    request = invoke<string>("audius_art", { url }).then(convertFileSrc);
+    artRequests.set(url, request);
+    request.catch(() => artRequests.delete(url));
+  }
+  return request;
 }
 export async function search(
   provider: Provider,

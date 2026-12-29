@@ -20,13 +20,14 @@
         "center": true,
         "backgroundColor": "#26383d",
         "devtools": false
+        ,"incognito": true
       }
     ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' asset: http://asset.localhost https: data:; connect-src ipc: http://ipc.localhost asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["$APPDATA/audio/**", "$APPCACHE/audio/**", "$APPCACHE/covers/**"]
+        "scope": ["$APPDATA/audio/**", "$APPCACHE/audio/**", "$APPCACHE/covers/**", "$APPCACHE/audius-session/**"]
       }
     }
   },

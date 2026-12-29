@@ -21,6 +21,12 @@ Dependencies retain their own licenses (see the lockfiles and installed packages
 | Playwright                                           | Apache-2.0                | Test automation                                    |
 | Pillow                                               | HPND                      | Asset generation tool only, not shipped in the app |
 
-LRCLIB, Cloudflare and GitHub are independent services.
+Audius, LRCLIB, Cloudflare and GitHub are independent services.
 Their names identify source compatibility, not endorsement. Their content is not
 relicensed by Cari. Users must have rights to the local/Cloudflare audio they add.
+
+Audius content and artwork remain their creators' work, attributed with an
+Audius link in the player/results. They are never bundled. Audius is accessed
+only through its public API and unrestricted public stream endpoint, without
+credentials. Session-only media/metadata, persistent track IDs only, no offline
+downloads. See the Audius Privacy Policy and API Terms linked in README and app.

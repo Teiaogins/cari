@@ -49,7 +49,22 @@ const cloudflare: AudioSource = {
     return convertFileSrc(path);
   },
 };
-const registry: Record<Provider, AudioSource> = { local, cloudflare };
+const audius: AudioSource = {
+  id: "audius",
+  search: async (query) => {
+    if (!isTauri())
+      throw new Error(
+        "Search Audius in the Windows app. This browser is only a UI preview.",
+      );
+    return invoke("audius_search", { query });
+  },
+  prepare: async (track) => {
+    if (!isTauri()) throw new Error("Play Audius songs in the Windows app.");
+    const path: string = await invoke("audius_prepare", { id: track.id });
+    return convertFileSrc(path);
+  },
+};
+const registry: Record<Provider, AudioSource> = { local, cloudflare, audius };
 export function sourceFor(id: Provider): AudioSource {
   const source = registry[id];
   if (!source) throw new Error("This music source is not supported by Cari.");

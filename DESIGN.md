@@ -5,7 +5,7 @@
 This is a repeated-use Windows **app**, not the later download website.
 First run: choose a backdrop and music folder, optionally connect Cloudflare → play an original or search →
 keep a favorite in the local library/playlist → manage up next → adjust preferences.
-Home is an immediately playable starting point. Search explains source limitations
+Home combines Audius discovery with immediately playable original sessions. Search explains source limitations
 before playback. Now playing puts cover and lyrics side by side. Settings separates
 appearance, connection details, universal audio EQ and verified in-app updates.
 
@@ -53,6 +53,8 @@ text labels for sources, explicit failures instead of pretend successes.
 Minimum app window 760×600; narrow preview also reflows to a compact rail.
 Every source uses the same direct audio graph, so EQ, lyrics, seek and visuals
 work consistently. Source interfaces never silently fall back to another service.
+Audius cards/results and Now Playing have a linked source credit. Artwork is
+fetched natively into a session-only cache; missing art gets the quiet disc fallback.
 Test screenshots cover home, setup, playing and mini player. Windows CI captures
 the actual Rust/WebView2 process separately. No hardware FPS claim is made without
 testing the requester's UHD 630 machine.
