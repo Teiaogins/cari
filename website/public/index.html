@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cari: a free music player for Windows</title>
+    <meta
+      name="description"
+      content="Cari is a free, open-source music player for Windows. No ads and no account."
+    />
+    <meta name="theme-color" content="#0c1a33" />
+    <link rel="icon" type="image/png" href="img/icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="config.js" defer></script>
+    <script src="download.js" defer></script>
+  </head>
+  <body>
+    <header class="page brand">
+      <img src="img/icon.png" alt="" width="36" height="36" />
+      <span>Cari</span>
+    </header>
+
+    <main>
+      <section class="page intro">
+        <div>
+          <h1>Your music, no ads.</h1>
+          <p class="lead">
+            Cari is a free music player for Windows. Play your own songs or
+            stream from Audius. You don’t need an account.
+          </p>
+        </div>
+
+        <div class="download">
+          <div id="download-ready" hidden>
+            <a id="download-link" class="button">Download for Windows</a>
+          </div>
+          <p id="download-waiting" class="waiting">
+            <strong>The download isn’t ready yet.</strong>
+            It will be here when the first version is released.
+          </p>
+          <p class="details">
+            Version <span data-version>0.1.0</span>,
+            <span data-size>12 MB</span>, for 64-bit Windows 10 and 11
+          </p>
+          <p class="warning">
+            <strong>Windows may show a warning.</strong>
+            The installer isn’t signed, so you may see “Windows protected your
+            PC”. If you got Cari from this page, choose More info, then Run
+            anyway.
+          </p>
+        </div>
+      </section>
+
+      <figure class="page shot">
+        <img
+          src="img/cari-now-playing.webp"
+          width="1280"
+          height="880"
+          alt="Cari on Windows, playing Afterglow. The cover is on the left, lyrics are on the right and the player controls are along the bottom."
+        />
+      </figure>
+
+      <section class="page facts">
+        <h2>What you can play</h2>
+        <dl>
+          <div>
+            <dt>Your own files</dt>
+            <dd>
+              Pick a music folder and Cari finds the songs in it. Your files
+              stay where they are.
+            </dd>
+          </div>
+          <div>
+            <dt>Audius</dt>
+            <dd>
+              Free music, mostly from independent artists. You need to be online
+              to play it.
+            </dd>
+          </div>
+          <div>
+            <dt>Your Cloudflare storage</dt>
+            <dd>
+              Play songs you keep in your own Cloudflare account. This one takes
+              some setup.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="page facts">
+        <h2>Good to know</h2>
+        <dl>
+          <div>
+            <dt>No ads or tracking</dt>
+            <dd>There are none in Cari, and none on this website.</dd>
+          </div>
+          <div>
+            <dt>What goes online</dt>
+            <dd>
+              Audius sees what you search for and play there. To find lyrics,
+              Cari sends the song title and artist to LRCLIB.
+            </dd>
+          </div>
+          <div>
+            <dt>Updates</dt>
+            <dd>
+              Cari tells you when there’s a new version. You choose when to
+              install it.
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="page">
+      <p>
+        Cari is open source under the GPL-3.0 license. Its look is inspired by
+        Aeri. Cari isn’t affiliated with Aeri, Audius or Cloudflare.
+      </p>
+      <p class="links">
+        <a href="https://audius.co/legal/privacy-policy" rel="noreferrer"
+          >Audius privacy policy</a
+        >
+        <a href="https://audius.co/documents/ApiTerms.pdf" rel="noreferrer"
+          >Audius API terms</a
+        >
+      </p>
+    </footer>
+  </body>
+</html>
