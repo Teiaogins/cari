@@ -1,0 +1,2 @@
+# Optional: remove this line for unauthenticated access.
+AUTH_TOKEN=replace-with-a-long-random-token
