@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "http-server public -p 4173 -c-1",
     "test": "playwright test",
+    "check:download": "node check-download.js",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

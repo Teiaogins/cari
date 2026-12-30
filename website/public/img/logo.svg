@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 60 260 260" role="img" aria-label="Cari">
+<path fill="#0dffb5" d="M320.5 62.5 431.5 126v128L320.5 317.500 209.500 254V126z"/>
+<path fill="#1c00ff" d="M296 78h48v227.500h-48zM206 167h227.500v47.500H206z"/>
+<rect x="253.500" y="125" width="132.500" height="132" rx="20" fill="#2300ff"/>
+<circle cx="320" cy="190" r="45" fill="none" stroke="#1c18ff" stroke-width="8"/>
+<rect x="295" y="241" width="49" height="18" rx="8" fill="#0095ff"/>
+<path fill="#1c00ff" d="M296 256h48v49.500h-48z"/>
+<path fill="#00aaff" d="m320.500 125 17 41 45.500 3.500-34.500 29.500 10.500 44.500-38.500-24-38.500 24 10.500-44.500-34.500-29.500 45.500-3.500z"/>
+</svg>

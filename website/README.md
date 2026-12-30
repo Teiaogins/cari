@@ -1,13 +1,22 @@
 # Cari website
 
-A plain HTML and CSS download page. No ads, trackers, cookies or outside files.
+A download page in HTML, CSS and a little JavaScript. No ads, trackers, cookies or outside files.
 Everything a host needs to serve is in `public/`; there is no build step.
 
-## Turn on the download
+## Release a new version
 
-Set `url` in `public/config.js` to the installer's public `https://….exe` address,
-and update `version` and `size` with each release. While `url` is empty or not a
-valid address, the page says the download isn't ready and shows no button.
+1. In `public/config.js`, set `url` to the installer's public `https://….exe`
+   address, and update `version` and `size`.
+2. Run `npm run check:download`. It fetches the installer and checks it is a
+   Windows program of the size you wrote.
+
+While `url` is empty or not a valid address, the page says the download isn't
+ready and shows no button.
+
+## Change the app picture
+
+Replace `public/img/cari-app.webp` with a full-window picture of any size. If it
+shows something else, update its `alt` text in `public/index.html`.
 
 ## Run and check
 
@@ -19,5 +28,10 @@ npm test
 npm run format:check
 ```
 
-The screenshot is Cari 0.1.0 on Windows, showing Cari's own artwork. The font is
+The logo is `public/img/logo.svg`. The top of `index.html` holds the same shapes
+inline so each piece can move; change both together. Movement lives in
+`public/motion.js` and the end of `public/style.css`. It stops for visitors who
+ask their system for less motion, and the page has its own pause button.
+
+The app picture is Cari 0.1.0 on Windows, showing Cari's own artwork. The font is
 Manrope, under the SIL Open Font License in `public/licenses/`.

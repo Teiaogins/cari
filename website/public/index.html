@@ -8,76 +8,163 @@
       name="description"
       content="Cari is a free, open-source music player for Windows. No ads and no account."
     />
-    <meta name="theme-color" content="#0c1a33" />
-    <link rel="icon" type="image/png" href="img/icon.png" />
+    <meta name="theme-color" content="#04060b" />
+    <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
+    <link
+      rel="preload"
+      href="fonts/manrope-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="style.css" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
     <script src="config.js" defer></script>
     <script src="download.js" defer></script>
+    <script src="motion.js" defer></script>
   </head>
   <body>
-    <header class="page brand">
-      <img src="img/icon.png" alt="" width="36" height="36" />
-      <span>Cari</span>
+    <header class="bar">
+      <div class="page">
+        <a class="brand" href="#top">
+          <img src="img/logo.svg" alt="" width="32" height="32" />
+          Cari
+        </a>
+        <div data-ready hidden>
+          <a class="button small" data-download>Download</a>
+        </div>
+      </div>
     </header>
 
-    <main>
-      <section class="page intro">
-        <div>
-          <h1>Your music, no ads.</h1>
-          <p class="lead">
-            Cari is a free music player for Windows. Play your own songs or
-            stream from Audius. You don’t need an account.
-          </p>
-        </div>
-
-        <div class="download">
-          <div id="download-ready" hidden>
-            <a id="download-link" class="button">Download for Windows</a>
+    <main id="top">
+      <section class="hero">
+        <canvas id="waves" aria-hidden="true"></canvas>
+        <div class="page">
+          <div class="pitch">
+            <h1>
+              <span class="line"><span>Your music,</span></span>
+              <span class="line"><span>no ads.</span></span>
+            </h1>
+            <p class="lead rise">
+              Cari is a free music player for Windows. Play your own songs or
+              stream from Audius. You don’t need an account.
+            </p>
+            <div id="hero-download" class="rise late">
+              <div data-ready hidden>
+                <a id="download-link" class="button" data-download>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="arrow" d="M12 3v12m-5-5 5 5 5-5" />
+                    <path d="M4 20h16" />
+                  </svg>
+                  Download for Windows
+                </a>
+              </div>
+              <p id="download-waiting" class="waiting" data-waiting hidden>
+                <strong>The download isn’t ready yet.</strong>
+                It will be here when the next version is released.
+              </p>
+              <noscript>
+                <a
+                  class="button"
+                  href="https://github.com/Teiaogins/cari/releases"
+                  >Get Cari from GitHub</a
+                >
+              </noscript>
+              <p class="details">
+                Preview version <span data-version>0.1.0</span>,
+                <span data-size>12 MB</span>, for 64-bit Windows 10 and 11
+              </p>
+              <p class="details">
+                Windows may show a warning.
+                <a href="#install">See what to do</a>
+              </p>
+              <p id="download-status" class="status" role="status"></p>
+            </div>
           </div>
-          <p id="download-waiting" class="waiting">
-            <strong>The download isn’t ready yet.</strong>
-            It will be here when the first version is released.
-          </p>
-          <p class="details">
-            Version <span data-version>0.1.0</span>,
-            <span data-size>12 MB</span>, for 64-bit Windows 10 and 11
-          </p>
-          <p class="warning">
-            <strong>Windows may show a warning.</strong>
-            The installer isn’t signed, so you may see “Windows protected your
-            PC”. If you got Cari from this page, choose More info, then Run
-            anyway.
-          </p>
+
+          <div class="mark" aria-hidden="true">
+            <!-- img/logo.svg, inline so each piece can move into place -->
+            <svg viewBox="190 60 260 260">
+              <path
+                class="hex"
+                fill="#0dffb5"
+                d="M320.5 62.5 431.5 126v128L320.5 317.500 209.500 254V126z"
+              />
+              <path class="down" fill="#1c00ff" d="M296 78h48v227.500h-48z" />
+              <path
+                class="across"
+                fill="#1c00ff"
+                d="M206 167h227.500v47.500H206z"
+              />
+              <g class="core">
+                <rect
+                  x="253.500"
+                  y="125"
+                  width="132.500"
+                  height="132"
+                  rx="20"
+                  fill="#2300ff"
+                />
+                <circle
+                  cx="320"
+                  cy="190"
+                  r="45"
+                  fill="none"
+                  stroke="#1c18ff"
+                  stroke-width="8"
+                />
+                <rect
+                  x="295"
+                  y="241"
+                  width="49"
+                  height="18"
+                  rx="8"
+                  fill="#0095ff"
+                />
+              </g>
+              <path class="down" fill="#1c00ff" d="M296 256h48v49.500h-48z" />
+              <g class="star">
+                <path
+                  fill="#00aaff"
+                  d="m320.500 125 17 41 45.500 3.500-34.500 29.500 10.500 44.500-38.500-24-38.500 24 10.500-44.500-34.500-29.500 45.500-3.500z"
+                />
+              </g>
+            </svg>
+          </div>
         </div>
+        <button id="motion-toggle" type="button" hidden>Pause motion</button>
       </section>
 
+      <!-- New app picture: replace img/cari-app.webp and update the alt text. -->
       <figure class="page shot">
         <img
-          src="img/cari-now-playing.webp"
+          src="img/cari-app.webp"
           width="1280"
           height="880"
           alt="Cari on Windows, playing Afterglow. The cover is on the left, lyrics are on the right and the player controls are along the bottom."
         />
       </figure>
 
-      <section class="page facts">
-        <h2>What you can play</h2>
+      <section class="page play">
+        <h2 class="reveal">What you can play</h2>
         <dl>
-          <div>
+          <div class="reveal">
             <dt>Your own files</dt>
             <dd>
               Pick a music folder and Cari finds the songs in it. Your files
               stay where they are.
             </dd>
           </div>
-          <div>
+          <div class="reveal">
             <dt>Audius</dt>
             <dd>
               Free music, mostly from independent artists. You need to be online
               to play it.
             </dd>
           </div>
-          <div>
+          <div class="reveal">
             <dt>Your Cloudflare storage</dt>
             <dd>
               Play songs you keep in your own Cloudflare account. This one takes
@@ -87,9 +174,40 @@
         </dl>
       </section>
 
-      <section class="page facts">
-        <h2>Good to know</h2>
-        <dl>
+      <section id="install" class="page install">
+        <div class="reveal">
+          <h2>Installing Cari</h2>
+          <p>
+            Cari is a preview, so expect some rough edges. The installer isn’t
+            signed yet, which is why Windows may stop and ask you first.
+          </p>
+        </div>
+        <ol>
+          <li class="reveal">
+            <h3>Open the file</h3>
+            <p>
+              Look in your Downloads folder for
+              <strong data-file>the Cari installer</strong>.
+            </p>
+          </li>
+          <li class="reveal">
+            <h3>Get past the warning</h3>
+            <p>
+              If you see “Windows protected your PC” and you got Cari from this
+              page, choose <strong>More info</strong>, then
+              <strong>Run anyway</strong>.
+            </p>
+          </li>
+          <li class="reveal">
+            <h3>Pick your music</h3>
+            <p>Choose a folder with songs in it, or start with Audius.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="page know">
+        <h2 class="reveal">Good to know</h2>
+        <dl class="reveal">
           <div>
             <dt>No ads or tracking</dt>
             <dd>There are none in Cari, and none on this website.</dd>
@@ -110,6 +228,16 @@
           </div>
         </dl>
       </section>
+
+      <section class="end">
+        <div class="page reveal">
+          <h2>Press play.</h2>
+          <div data-ready hidden>
+            <a class="button" data-download>Download for Windows</a>
+          </div>
+        </div>
+        <img src="img/logo.svg" alt="" width="900" height="900" />
+      </section>
     </main>
 
     <footer class="page">
@@ -118,6 +246,9 @@
         Aeri. Cari isn’t affiliated with Aeri, Audius or Cloudflare.
       </p>
       <p class="links">
+        <a href="https://github.com/Teiaogins/cari" rel="noreferrer"
+          >Source code</a
+        >
         <a href="https://audius.co/legal/privacy-policy" rel="noreferrer"
           >Audius privacy policy</a
         >
