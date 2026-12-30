@@ -62,7 +62,23 @@ const audius: AudioSource = {
     return invoke("audius_prepare", { id: track.id });
   },
 };
-const registry: Record<Provider, AudioSource> = { local, cloudflare, audius };
+const jamendo: AudioSource = {
+  id: "jamendo",
+  search: async (query) => {
+    if (!isTauri()) throw new Error("Search Jamendo in the Windows app.");
+    return invoke("jamendo_search", { query });
+  },
+  prepare: async (track) => {
+    if (!isTauri()) throw new Error("Play Jamendo songs in the Windows app.");
+    return invoke("jamendo_prepare", { id: track.id });
+  },
+};
+const registry: Record<Provider, AudioSource> = {
+  local,
+  cloudflare,
+  audius,
+  jamendo,
+};
 export function sourceFor(id: Provider): AudioSource {
   const source = registry[id];
   if (!source) throw new Error("This music source is not supported by Cari.");

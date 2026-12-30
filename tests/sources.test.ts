@@ -17,7 +17,7 @@ const context = {
   library: [],
 };
 
-test.each(["audius", "cloudflare"] as const)(
+test.each(["audius", "cloudflare", "jamendo"] as const)(
   "%s plays the native streaming URL directly, not as an asset or blob",
   async (source) => {
     const url = "http://127.0.0.1:34567/session-capability";
@@ -30,10 +30,10 @@ test.each(["audius", "cloudflare"] as const)(
     ).toBe(url);
     expect(native.convertFileSrc).not.toHaveBeenCalled();
     expect(native.invoke).toHaveBeenCalledWith(
-      source === "audius" ? "audius_prepare" : "cache_cloudflare",
-      source === "audius"
-        ? { id: "song" }
-        : { base: context.base, token: context.token, id: "song" },
+      source === "cloudflare" ? "cache_cloudflare" : `${source}_prepare`,
+      source === "cloudflare"
+        ? { base: context.base, token: context.token, id: "song" }
+        : { id: "song" },
     );
   },
 );

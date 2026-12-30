@@ -145,12 +145,51 @@ function Cover({
     </div>
   );
 }
+function JamendoCredit({
+  track,
+  compact = false,
+}: {
+  track: Track;
+  compact?: boolean;
+}) {
+  const licence = track.license_url?.match(/\/licenses\/([^/]+)\/([^/]+)/);
+  return (
+    <span className="jamendo-credit">
+      <button
+        className="source-credit"
+        onClick={() => void api.openUrl(track.url)}
+        aria-label={`Open ${track.title} on Jamendo`}
+      >
+        Jamendo <ExternalLink size={10} />
+      </button>
+      {track.license_url && !compact && (
+        <button
+          className="source-credit"
+          onClick={() => void api.openUrl(track.license_url!)}
+          aria-label={`Creative Commons licence for ${track.title}`}
+        >
+          {licence
+            ? `CC ${licence[1].toUpperCase()} ${licence[2]}`
+            : "CC licence"}{" "}
+          <ExternalLink size={10} />
+        </button>
+      )}
+    </span>
+  );
+}
 export default function App() {
   const [saved, setSaved] = useState<Saved>(structuredClone(defaults));
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View>("home");
   const [query, setQuery] = useState("");
   const [provider, setProvider] = useState<Provider>("local");
+  const [jamendoEnabled, setJamendoEnabled] = useState(false);
+  useEffect(() => {
+    void api
+      .jamendoAvailable()
+      .then(setJamendoEnabled)
+      .catch(() => {});
+  }, []);
   const [results, setResults] = useState<Track[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -254,7 +293,7 @@ export default function App() {
         ? (saved.playlists.find((p) => p.id === activePlaylist)?.tracks ?? [])
         : saved.library;
     const refs = visible
-      .filter((t) => t.source === "audius" && !t.url)
+      .filter((t) => ["audius", "jamendo"].includes(t.source) && !t.url)
       .slice(0, 20);
     if (!refs.length) return;
     setDetailsBusy(true);
@@ -336,14 +375,18 @@ export default function App() {
       setResults(searchLocal([...saved.library, ...demos], query));
   }, [view, provider, query, saved.library]);
   useEffect(() => {
-    if (view !== "search" || provider !== "audius" || query.trim().length < 2)
-      return;
+    if (view !== "search" || !["audius", "jamendo"].includes(provider)) return;
     const ticket = ++searchGeneration.current;
+    if (query.trim().length < 2) {
+      setResults([]);
+      setBusy(false);
+      return;
+    }
     const timer = setTimeout(() => {
       setBusy(true);
       setError("");
       void api
-        .search("audius", query, "", "")
+        .search(provider, query, "", "")
         .then((tracks) => {
           if (ticket === searchGeneration.current) setResults(tracks);
         })
@@ -356,6 +399,7 @@ export default function App() {
     }, 500);
     return () => {
       clearTimeout(timer);
+      ++searchGeneration.current;
     };
   }, [view, provider, query]);
   function connectEq() {
@@ -1060,7 +1104,9 @@ export default function App() {
               </span>
             </button>
             <span className="album-column">
-              {t.source === "audius" ? (
+              {t.source === "jamendo" ? (
+                <JamendoCredit track={t} />
+              ) : t.source === "audius" ? (
                 <button
                   className="source-credit"
                   onClick={() => void api.openUrl(t.url || "https://audius.co")}
@@ -1487,7 +1533,14 @@ export default function App() {
                 </div>
               </div>
               <div className="source-tabs" aria-label="Music source">
-                {(["local", "audius", "cloudflare"] as Provider[]).map((p) => (
+                {(
+                  [
+                    "local",
+                    "audius",
+                    ...(jamendoEnabled ? ["jamendo"] : []),
+                    "cloudflare",
+                  ] as Provider[]
+                ).map((p) => (
                   <button
                     className={p === provider ? "selected" : ""}
                     key={p}
@@ -1508,9 +1561,11 @@ export default function App() {
                 <span>
                   {provider === "cloudflare"
                     ? "Your own catalog, served with Cari's open Cloudflare source. Set its URL in Settings → Sources."
-                    : provider === "audius"
-                      ? "Independent music on Audius. Signed-out, session-only streaming · No offline downloads. Search filters automatically after you type."
-                      : "Instantly find songs, artists and albums in your indexed folders and saved music."}
+                    : provider === "jamendo"
+                      ? "Independent music on Jamendo · Free, non-commercial streaming. Artist and Creative Commons licence on every song. No offline downloads. Search filters as you type."
+                      : provider === "audius"
+                        ? "Independent music on Audius. Signed-out, session-only streaming · No offline downloads. Search filters automatically after you type."
+                        : "Instantly find songs, artists and albums in your indexed folders and saved music."}
                 </span>
               </div>
               <form
@@ -1590,7 +1645,9 @@ export default function App() {
                   </button>
                 </div>
               )}
-              {saved.library.some((t) => t.source === "audius" && !t.url) && (
+              {saved.library.some(
+                (t) => ["audius", "jamendo"].includes(t.source) && !t.url,
+              ) && (
                 <button
                   className="text-button details-loader"
                   disabled={detailsBusy}
@@ -1630,7 +1687,7 @@ export default function App() {
                 </button>
               </div>
               {selectedPlaylist.tracks.some(
-                (t) => t.source === "audius" && !t.url,
+                (t) => ["audius", "jamendo"].includes(t.source) && !t.url,
               ) && (
                 <button
                   className="text-button details-loader"
@@ -1693,7 +1750,9 @@ export default function App() {
                   <Cover track={current} />
                   <div className="now-meta">
                     <p>
-                      {current.source === "audius" ? (
+                      {current.source === "jamendo" ? (
+                        <JamendoCredit track={current} />
+                      ) : current.source === "audius" ? (
                         <button
                           className="source-credit"
                           onClick={() =>
@@ -2081,6 +2140,27 @@ export default function App() {
                     show SmartScreen.
                   </p>
                   <div className="audius-legal">
+                    {jamendoEnabled && (
+                      <div>
+                        <strong>
+                          Jamendo · Free, non-commercial streaming
+                        </strong>
+                        <p>
+                          Cari sends your searches and playback requests to
+                          Jamendo only when you select it. Jamendo and its
+                          artwork servers receive your IP address. Cari collects
+                          no telemetry. No offline access or downloads. Saved
+                          songs keep IDs only; details reload online. Jamendo
+                          availability and rate limits apply.
+                        </p>
+                        <button
+                          className="text-button"
+                          onClick={() => void api.openUrl(api.JAMENDO_TERMS)}
+                        >
+                          Jamendo API Terms <ExternalLink size={12} />
+                        </button>
+                      </div>
+                    )}
                     <strong>Audius · Independent music, streamed online</strong>
                     <p>
                       Audio, artwork and metadata are cached only for this
@@ -2214,6 +2294,11 @@ export default function App() {
               </small>
             </span>
           </button>
+          {current?.source === "jamendo" && (
+            <span className="transport-credit">
+              <JamendoCredit track={current} compact />
+            </span>
+          )}
           {current?.source === "audius" && (
             <button
               className="source-credit transport-credit"

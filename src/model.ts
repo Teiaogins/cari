@@ -1,4 +1,4 @@
-export type Provider = "local" | "cloudflare" | "audius";
+export type Provider = "local" | "cloudflare" | "audius" | "jamendo";
 export interface Track {
   id: string;
   title: string;
@@ -9,6 +9,7 @@ export interface Track {
   source: Provider;
   url: string;
   mime?: string | null;
+  license_url?: string | null;
 }
 export interface Playlist {
   id: string;
@@ -105,6 +106,7 @@ export const providerNames: Record<Provider, string> = {
   local: "On this PC",
   cloudflare: "Cloudflare",
   audius: "Audius",
+  jamendo: "Jamendo",
 };
 export function time(ms: number | null | undefined): string {
   if (!ms || !Number.isFinite(ms)) return "0:00";
@@ -158,13 +160,13 @@ function restoreTrack(value: unknown): unknown {
   if (
     value &&
     typeof value === "object" &&
-    (value as Track).source === "audius" &&
+    ["audius", "jamendo"].includes((value as Track).source) &&
     typeof (value as Track).id === "string"
   )
     return {
       id: (value as Track).id,
-      source: "audius",
-      title: "Audius track",
+      source: (value as Track).source,
+      title: `${providerNames[(value as Track).source]} track`,
       artist: "Online details load when needed",
       album: null,
       duration_ms: null,
@@ -173,11 +175,13 @@ function restoreTrack(value: unknown): unknown {
     };
   return value;
 }
-/** Audius terms allow only track IDs to survive a session. No audio, cover URL,
+/** Online sources keep only track IDs across sessions. No audio, cover URL,
  * metadata or session cache path goes into playlists/library on disk. */
 export function persistentState(state: Saved): unknown {
   const ref = (t: Track) =>
-    t.source === "audius" ? { id: t.id, source: "audius" } : t;
+    ["audius", "jamendo"].includes(t.source)
+      ? { id: t.id, source: t.source }
+      : t;
   return {
     ...state,
     library: state.library.map(ref),

@@ -41,7 +41,7 @@ fn public_v4(ip: Ipv4Addr) -> bool {
         || (a == 203 && b == 0 && c == 113))
 }
 
-fn public_ip(ip: IpAddr) -> bool {
+pub(crate) fn public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => public_v4(ip),
         IpAddr::V6(ip) => {
@@ -294,6 +294,7 @@ fn mapped(v: &Value) -> Option<Track> {
         duration_ms: v["duration"].as_u64().and_then(|n| n.checked_mul(1000)),
         mime: Some("audio/mpeg".into()),
         cover_url,
+        license_url: None,
         source: "audius".into(),
         // Never retain provider-signed URLs; prepare uses the public endpoint.
         url: attribution.to_string(),

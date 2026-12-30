@@ -170,3 +170,42 @@ of it (app, taskbar, desktop, installer). All session compositions and covers ar
 new Cari work; rebuild them with `uv run python tools/generate_assets.py`.
 Manrope is bundled with its OFL license. Dependency licenses remain with their
 owners; see `THIRD_PARTY.md`, `DESIGN.md` and `CONTRIBUTING.md`.
+
+## Jamendo (optional registered, non-commercial source)
+
+Cari's owner must register **Cari's own app** at https://devportal.jamendo.com,
+using one developer account and a unique Client ID for this app. Set the
+repository's **GitHub Actions secret `JAMENDO_CLIENT_ID`** to that ID. Never use a
+client secret, password, OAuth token, or someone else's example Client ID.
+For a local native build, supply `JAMENDO_CLIENT_ID` in the build environment.
+Do not put credentials in a committed file or in frontend/Vite variables.
+
+The ID is compiled into the native app; it identifies this distributed app and
+must not be treated as a confidential authentication secret. Cari never sends it
+to the frontend, logs provider URLs/errors containing it, or persists it in user
+state. A missing or malformed ID disables Jamendo and hides its source tab.
+
+The Windows workflow provides the secret **only outside pull-request events**.
+Fork PRs and first-party PRs get no ID. An owner can run the existing
+`workflow_dispatch` build on a reviewed branch for live verification; this does
+not publish a release. A secret added later requires a new trusted build.
+
+Jamendo search is debounced 500 ms and uses the documented `/v3.0/tracks/` API
+with MP3 streaming (`audio`, never `audiodownload` or `/file`). The artist,
+Jamendo page backlink and Creative Commons licence accompany each result.
+Every Play revalidates availability and licence online, then uses the same
+range-capable native streaming transport as Audius/Cloudflare. No complete-song
+download, offline feature or persistent audio cache. Only IDs survive in saved
+songs/playlists; online details reload when needed.
+
+Cari inserts no advertising and does not remove or bypass provider ads.
+Jamendo's API is free only for **non-commercial use**; paid/ad-supported use
+requires separate permission. Jamendo reserves the right to change its API,
+insert ads or withdraw access. Terms: https://devportal.jamendo.com/api_terms_of_use
+and API: https://developer.jamendo.com/v3.0/tracks.
+
+**Verification limit:** no registered Client ID was available during development.
+The Jamendo unit/contract/browser tests use clearly labelled fake metadata and
+Cari's original WAV, not borrowed credentials or live Jamendo audio. Live search,
+Windows Jamendo playback and the approximately 2-second start target remain
+unverified until the owner provides the ID and a trusted build is exercised.

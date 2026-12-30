@@ -1,6 +1,7 @@
 //! Cari's original local-file and Cloudflare music core.
 pub mod audius;
 pub mod frame;
+pub mod jamendo;
 pub mod music;
 pub mod streaming;
 pub mod updater;
@@ -25,13 +26,15 @@ pub struct Track {
     pub cover_url: Option<String>,
     pub source: String,
     pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license_url: Option<String>,
 }
 pub fn persistent_state(mut state: Value) -> Value {
     fn ids_only(tracks: &mut Value) {
         if let Some(tracks) = tracks.as_array_mut() {
             for track in tracks {
-                if track["source"] == "audius" {
-                    *track = serde_json::json!({"id":track["id"],"source":"audius"});
+                if track["source"] == "audius" || track["source"] == "jamendo" {
+                    *track = serde_json::json!({"id":track["id"],"source":track["source"]});
                 }
             }
         }
@@ -168,6 +171,7 @@ pub async fn cloudflare_tracks(
                 duration_ms: track["duration_ms"].as_u64(),
                 mime: track["mime"].as_str().map(str::to_string),
                 cover_url: track["cover_url"].as_str().and_then(safe_cover),
+                license_url: None,
                 source: "cloudflare".into(),
                 url: String::new(),
             });
