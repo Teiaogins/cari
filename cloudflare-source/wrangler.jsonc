@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cari-music",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "vars": {
+    "SOURCE_NAME": "My music",
+    "MUSIC_PREFIX": "music/"
+  },
+  "r2_buckets": [
+    { "binding": "MUSIC", "bucket_name": "cari-music" }
+  ]
+}

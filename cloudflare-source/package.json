@@ -1,0 +1,27 @@
+{
+  "name": "cari-cloudflare-source",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm test && wrangler deploy --dry-run",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@cloudflare/workers-types": "5.20261225.1",
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "4.1.12",
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
