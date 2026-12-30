@@ -3,11 +3,11 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   AudioLines,
   Check,
@@ -94,6 +94,19 @@ function IconButton({
 }
 function Logo() {
   return <img className="logo" src="/logo.svg" alt="" draggable={false} />;
+}
+function CoverSkeletons() {
+  return (
+    <div className="album-grid" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => (
+        <div className="skeleton" key={i}>
+          <span />
+          <i />
+          <i />
+        </div>
+      ))}
+    </div>
+  );
 }
 function Bars() {
   return (
@@ -1026,7 +1039,7 @@ export default function App() {
         <div className="empty">
           <Music2 />
           <h3>{empty}</h3>
-          <p>Find something you love, or bring your own music.</p>
+          <p>Search for a song and save it, or add your own files.</p>
           <button
             className="button"
             onClick={() => {
@@ -1051,7 +1064,14 @@ export default function App() {
               aria-label={`Play ${t.title}`}
             >
               <span className="track-number">
-                {current?.id === t.id && playing ? <Bars /> : i + 1}
+                {current?.id === t.id && playing ? (
+                  <Bars />
+                ) : (
+                  <>
+                    <span>{i + 1}</span>
+                    <Play size={13} fill="currentColor" />
+                  </>
+                )}
               </span>
               <Cover track={t} />
               <span className="track-text">
@@ -1074,6 +1094,7 @@ export default function App() {
             <span className="duration">{time(t.duration_ms)}</span>
             <IconButton
               label={liked(t) ? `Unsave ${t.title}` : `Save ${t.title}`}
+              className="row-save"
               active={liked(t)}
               onClick={() => like(t)}
             >
@@ -1123,8 +1144,8 @@ export default function App() {
   if (!ready)
     return (
       <div className="loading">
-        <LoaderCircle className="spin" />
-        <span>Opening Cari…</span>
+        <Logo />
+        <span className="sr-only">Opening Cari…</span>
       </div>
     );
   return (
@@ -1161,9 +1182,7 @@ export default function App() {
       <aside className="sidebar">
         <div className="brand">
           <Logo />
-          <span>
-            Cari<span className="brand-period">.</span>
-          </span>
+          <span>Cari</span>
           <span className="preview-label">preview</span>
         </div>
         <nav aria-label="Main">
@@ -1200,29 +1219,16 @@ export default function App() {
               className="first-playlist"
               onClick={() => setPlaylistName("")}
             >
-              A place for your favorites.
-              <br />
-              <span>
-                Make your first playlist <Plus size={13} />
-              </span>
+              Make your first playlist
             </button>
           )}
         </div>
         <div className="sidebar-bottom">
-          <div className="private-note">
-            <CheckCircle2 size={16} />
-            <span>
-              Your music. Your PC.<small>No Cari account needed.</small>
-            </span>
-          </div>
           {nav("settings", "Settings", <Settings size={18} />, "settings")}
         </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <IconButton label="Go home" onClick={() => setView("home")}>
-            <ArrowLeft size={18} />
-          </IconButton>
           <form className="search-box" onSubmit={(e) => void runSearch(e)}>
             <Search size={17} />
             <input
@@ -1237,12 +1243,6 @@ export default function App() {
             />
             <kbd>↵</kbd>
           </form>
-          <span className="local-badge">
-            <span /> No account
-          </span>
-          <IconButton label="Now playing" onClick={() => setView("playing")}>
-            <AudioLines size={19} />
-          </IconButton>
         </header>
         <main className={view === "playing" ? "playing-main" : ""}>
           {error && (
@@ -1255,13 +1255,15 @@ export default function App() {
             </div>
           )}
           {view === "home" && (
-            <>
+            <div className="view">
               <section className="hero">
                 <div>
                   <h1>
-                    Make yourself at home<span className="heading-dot">.</span>
+                    Your music.
+                    <br />
+                    No ads.
                   </h1>
-                  <p>Free songs from Audius, or your own files.</p>
+                  <p>Stream free songs from Audius or play your own files.</p>
                   <button
                     className="button primary"
                     onClick={() => {
@@ -1276,26 +1278,13 @@ export default function App() {
                   <Logo />
                 </div>
               </section>
-              <div className="mood-tabs">
-                {["For you", "Focus", "Unwind", "Late night"].map((m) => (
-                  <button
-                    className={mood === m ? "selected" : ""}
-                    key={m}
-                    onClick={() => setMood(m)}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
               <section
                 className="audius-discovery"
                 data-testid="audius-discovery"
               >
                 <div className="section-heading">
                   <div>
-                    <p className="eyebrow">Independent sounds, wide open</p>
                     <h2>Trending on Audius</h2>
-                    <p>Free to stream. No account. Yours to discover.</p>
                   </div>
                   <button
                     className="text-button"
@@ -1337,17 +1326,13 @@ export default function App() {
                       </div>
                     ))}
                   </div>
+                ) : discoverBusy ? (
+                  <CoverSkeletons />
                 ) : (
                   <div className="discovery-status">
-                    {discoverBusy ? (
-                      <LoaderCircle className="spin" size={18} />
-                    ) : (
-                      <AudioLines size={18} />
-                    )}
+                    <AudioLines size={18} />
                     <span>
-                      {discoverBusy
-                        ? "Finding independent music…"
-                        : discoverError || "No streamable tracks right now."}
+                      {discoverError || "No streamable tracks right now."}
                     </span>
                   </div>
                 )}
@@ -1355,19 +1340,8 @@ export default function App() {
               <section>
                 <div className="section-heading">
                   <div>
-                    <h2>
-                      {mood === "For you"
-                        ? "Find your flow"
-                        : mood === "Focus"
-                          ? "A little less noise"
-                          : mood === "Unwind"
-                            ? "Let the day go"
-                            : "The quiet hours"}
-                    </h2>
-                    <p>
-                      Original instrumental sessions, ready offline. No ads, no
-                      sign-in.
-                    </p>
+                    <h2>Cari sessions</h2>
+                    <p>Original instrumentals that play offline.</p>
                   </div>
                   <button
                     className="text-button"
@@ -1376,7 +1350,18 @@ export default function App() {
                     Play all <Play size={14} fill="currentColor" />
                   </button>
                 </div>
-                <div className="album-grid">
+                <div className="mood-tabs">
+                  {["For you", "Focus", "Unwind", "Late night"].map((m) => (
+                    <button
+                      className={mood === m ? "selected" : ""}
+                      key={m}
+                      onClick={() => setMood(m)}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <div className="album-grid" key={mood}>
                   {(mood === "Focus"
                     ? [demos[2], demos[3], demos[1], demos[4], demos[0]]
                     : mood === "Unwind"
@@ -1403,7 +1388,6 @@ export default function App() {
                         <span className="art-play">
                           <Play size={22} fill="currentColor" />
                         </span>
-                        <span className="art-label">CARI SESSIONS</span>
                       </div>
                       <strong>{t.title}</strong>
                       <small>Original · Instrumental</small>
@@ -1411,79 +1395,55 @@ export default function App() {
                   ))}
                 </div>
               </section>
-              <section className="home-lower">
-                <div className="recent-section">
-                  <div className="section-heading">
-                    <div>
-                      <h2>A soft place to land</h2>
-                      <p>Your next few minutes, sorted.</p>
+              <section
+                className={`home-lower ${discover.length > 5 ? "" : "alone"}`}
+              >
+                {discover.length > 5 && (
+                  <div className="recent-section">
+                    <div className="section-heading">
+                      <h2>More trending</h2>
                     </div>
-                    <IconButton
-                      label="Play sessions"
-                      onClick={() => void play(demos[0], demos.slice(1))}
-                    >
-                      <Play size={17} />
-                    </IconButton>
+                    <div className="mix-grid">
+                      {discover.slice(5, 11).map((t, i) => (
+                        <button
+                          className="mix-item"
+                          key={t.id}
+                          onClick={() => void play(t, discover.slice(i + 6))}
+                        >
+                          <Cover track={t} />
+                          <span>
+                            <strong>{t.title}</strong>
+                            <small>{t.artist}</small>
+                          </span>
+                          <span className="mix-time">
+                            {time(t.duration_ms)}
+                          </span>
+                          <Play size={16} className="mix-play" />
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="mix-grid">
-                    {demos.map((t, i) => (
-                      <button
-                        className="mix-item"
-                        key={t.id}
-                        onClick={() => void play(t, demos.slice(i + 1))}
-                      >
-                        <Cover track={t} />
-                        <span>
-                          <strong>{t.title}</strong>
-                          <small>{t.artist}</small>
-                        </span>
-                        <span className="mix-time">{time(t.duration_ms)}</span>
-                        <Play size={16} className="mix-play" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                )}
                 <div className="bring-music">
                   <span className="import-symbol">
                     <FolderOpen size={23} />
                   </span>
-                  <h3>Bring your own favorites.</h3>
+                  <h3>Add your own music</h3>
                   <p>
-                    Keep your files close. Your library and playlists stay on
-                    this PC.
+                    MP3, WAV, FLAC, OGG and more. Files stay where they are.
                   </p>
                   <button className="button" onClick={() => void doImport()}>
-                    Add music <Plus size={16} />
+                    Add files <Plus size={16} />
                   </button>
-                  <small>MP3, WAV, FLAC, OGG & more</small>
                 </div>
               </section>
-              <section className="source-strip">
-                <div>
-                  <AudioLines size={20} />
-                  <span>
-                    <strong>More music, your way</strong>
-                    <small>
-                      Your own files, beautifully organized. Your Cloudflare
-                      library, a connection away.
-                    </small>
-                  </span>
-                </div>
-                <button
-                  className="text-button"
-                  onClick={() => setView("search")}
-                >
-                  Explore sources <ChevronRight size={16} />
-                </button>
-              </section>
-            </>
+            </div>
           )}
           {view === "search" && (
-            <>
+            <div className="view">
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">Follow a feeling</p>
-                  <h1>Find your next favorite.</h1>
+                  <h1>Search</h1>
                 </div>
               </div>
               <div className="source-tabs" aria-label="Music source">
@@ -1504,13 +1464,12 @@ export default function App() {
                 ))}
               </div>
               <div className="source-explanation">
-                <Info size={17} />
                 <span>
                   {provider === "cloudflare"
-                    ? "Your own catalog, served with Cari's open Cloudflare source. Set its URL in Settings → Sources."
+                    ? "Your own catalog. Set its address in Settings, Sources."
                     : provider === "audius"
-                      ? "Independent music on Audius. Signed-out, session-only streaming · No offline downloads. Search filters automatically after you type."
-                      : "Instantly find songs, artists and albums in your indexed folders and saved music."}
+                      ? "Independent music on Audius. Results appear as you type. Streaming only, no offline downloads."
+                      : "Songs from your folders and everything you saved."}
                 </span>
               </div>
               <form
@@ -1521,7 +1480,7 @@ export default function App() {
                   {provider === "cloudflare" && !query.trim()
                     ? "Leave the search empty to browse your catalog."
                     : provider === "local"
-                      ? `${results.length} matches · Filters as you type`
+                      ? `${results.length} ${results.length === 1 ? "match" : "matches"}`
                       : "Type above, then press Enter or Search."}
                 </span>
                 <button
@@ -1543,18 +1502,15 @@ export default function App() {
                   <p>Looking for your music…</p>
                 </div>
               )}
-              {!busy && rows(results, "What are you in the mood for?")}
-            </>
+              {!busy && rows(results, "No songs found")}
+            </div>
           )}
           {view === "library" && (
-            <>
+            <div className="view">
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">Kept close</p>
-                  <h1>
-                    Your library<span className="heading-dot">.</span>
-                  </h1>
-                  <p>{saved.library.length} tracks · Indexed on this PC</p>
+                  <h1>Your library</h1>
+                  <p>{saved.library.length} tracks</p>
                 </div>
                 <div className="library-actions">
                   <button className="button" onClick={() => void doImport()}>
@@ -1602,19 +1558,15 @@ export default function App() {
                   <RefreshCw size={13} />
                 </button>
               )}
-              {rows(saved.library, "Your favorites live here.")}
-            </>
+              {rows(saved.library, "No songs here yet")}
+            </div>
           )}
           {view === "playlist" && selectedPlaylist && (
-            <>
+            <div className="view" key={selectedPlaylist.id}>
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">Your playlist</p>
                   <h1>{selectedPlaylist.name}</h1>
-                  <p>
-                    {selectedPlaylist.tracks.length} tracks · Playlist saved on
-                    this PC
-                  </p>
+                  <p>{selectedPlaylist.tracks.length} tracks</p>
                 </div>
                 <button
                   className="button primary"
@@ -1643,7 +1595,7 @@ export default function App() {
                   <RefreshCw size={13} />
                 </button>
               )}
-              {rows(selectedPlaylist.tracks, "Start with one good song.")}
+              {rows(selectedPlaylist.tracks, "This playlist is empty")}
               {selectedPlaylist.tracks.length > 0 && (
                 <div className="playlist-edit">
                   <h3>Manage playlist</h3>
@@ -1684,12 +1636,12 @@ export default function App() {
               >
                 Delete playlist
               </button>
-            </>
+            </div>
           )}
           <div className={`now-playing ${view !== "playing" ? "hidden" : ""}`}>
             {current ? (
               <>
-                <div className="now-art">
+                <div className="now-art" key={current.id}>
                   <Cover track={current} />
                   <div className="now-meta">
                     <p>
@@ -1780,7 +1732,7 @@ export default function App() {
             ) : (
               <div className="empty">
                 <Disc3 size={40} />
-                <h2>Something good is a play away.</h2>
+                <h2>Nothing is playing yet</h2>
                 <button
                   className="button primary"
                   onClick={() => void play(demos[0], demos.slice(1))}
@@ -1791,13 +1743,10 @@ export default function App() {
             )}
           </div>
           {view === "settings" && (
-            <>
+            <div className="view">
               <div className="page-heading">
                 <div>
-                  <p className="eyebrow">Make it yours</p>
-                  <h1>
-                    Settings<span className="heading-dot">.</span>
-                  </h1>
+                  <h1>Settings</h1>
                 </div>
               </div>
               <div className="settings-tabs">
@@ -1814,24 +1763,23 @@ export default function App() {
               </div>
               {setting === "appearance" && (
                 <section className="settings-section">
-                  <h2>A background for your mood</h2>
-                  <p>The same quiet space, in a different light.</p>
+                  <h2>Background</h2>
                   <Backgrounds
                     selected={saved.background}
                     select={(x) => change("background", x)}
                   />
                   <div className="setting-row">
                     <div>
-                      <strong>Moving background</strong>
+                      <strong>Animations</strong>
                       <p>
-                        A slow drift, not a distraction. Honors reduced-motion
-                        settings.
+                        Turn off to save power on a slower PC. Windows' own
+                        reduced-motion setting is always respected.
                       </p>
                     </div>
                     <button
                       className={`switch ${saved.motion ? "on" : ""}`}
                       role="switch"
-                      aria-label="Moving background"
+                      aria-label="Animations"
                       aria-checked={saved.motion}
                       onClick={() => change("motion", !saved.motion)}
                     >
@@ -1910,10 +1858,7 @@ export default function App() {
                   <div className="section-heading">
                     <div>
                       <h2>Shape the sound</h2>
-                      <p>
-                        10-band equalizer · Local files and Cloudflare audio
-                        only.
-                      </p>
+                      <p>10-band equalizer for everything you play.</p>
                     </div>
                     <button
                       className="text-button"
@@ -1949,10 +1894,6 @@ export default function App() {
                       </label>
                     ))}
                   </div>
-                  <p className="muted">
-                    Applies to every source in Cari, including your original
-                    sessions.
-                  </p>
                 </section>
               )}
               {setting === "about" && (
@@ -2074,11 +2015,9 @@ export default function App() {
                   </div>
                   <p className="fine-print">
                     Visual inspiration: Aeri's public screenshots. No Aeri code,
-                    assets, or lyrics service are included. Updates cannot be
-                    fetched signed out while this repository is private. Update
-                    verification trusts Cari's GitHub account and TLS, not a
-                    separate signing key. Installers are unsigned; Windows may
-                    show SmartScreen.
+                    assets, or lyrics service are included. Update verification
+                    trusts Cari's GitHub account and TLS, not a separate signing
+                    key. Installers are unsigned; Windows may show SmartScreen.
                   </p>
                   <div className="audius-legal">
                     <strong>Audius · Independent music, streamed online</strong>
@@ -2103,7 +2042,7 @@ export default function App() {
                   </div>
                 </section>
               )}
-            </>
+            </div>
           )}
         </main>
       </div>
@@ -2111,7 +2050,6 @@ export default function App() {
         <aside className="queue-panel">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Keep the feeling</p>
               <h2>
                 Up next <span>{queue.length}</span>
               </h2>
@@ -2128,7 +2066,7 @@ export default function App() {
                 <strong>{current.title}</strong>
                 <small>{current.artist}</small>
               </span>
-              <AudioLines size={18} />
+              {playing && <Bars />}
             </div>
           )}
           <div className="queue-list">
@@ -2167,7 +2105,7 @@ export default function App() {
             ) : (
               <div className="empty">
                 <ListMusic />
-                <h3>All caught up.</h3>
+                <h3>The queue is empty</h3>
                 <p>Add a song with the + beside it.</p>
               </div>
             )}
@@ -2178,25 +2116,11 @@ export default function App() {
         </aside>
       )}
       <footer className="player">
-        <div className="seek-track">
-          <input
-            aria-label="Seek"
-            type="range"
-            min="0"
-            max={Math.max(1, duration)}
-            value={Math.min(position, duration || 1)}
-            onChange={(e) => seek(Number(e.target.value))}
-            disabled={!current}
-            style={
-              {
-                "--progress": `${duration ? (position / duration) * 100 : 0}%`,
-              } as React.CSSProperties
-            }
-          />
-        </div>
         <div className="player-track">
           <button
             data-testid="now-playing"
+            className="player-song"
+            key={current?.id ?? "none"}
             aria-label="Open now playing"
             onClick={() => setView("playing")}
           >
@@ -2209,9 +2133,7 @@ export default function App() {
             )}
             <span>
               <strong>{current?.title ?? "Nothing playing yet"}</strong>
-              <small>
-                {current?.artist ?? "Find something that feels like you"}
-              </small>
+              <small>{current?.artist ?? "Pick a song to start"}</small>
             </span>
           </button>
           {current?.source === "audius" && (
@@ -2238,54 +2160,72 @@ export default function App() {
             </IconButton>
           )}
         </div>
-        <div className="transport">
-          <IconButton
-            label="Shuffle"
-            active={shuffle}
-            onClick={() => setShuffle(!shuffle)}
+        <div className="player-center">
+          <div className="transport">
+            <IconButton
+              label="Shuffle"
+              active={shuffle}
+              onClick={() => setShuffle(!shuffle)}
+            >
+              <Shuffle size={17} />
+            </IconButton>
+            <IconButton
+              label="Restart track"
+              disabled={!current}
+              onClick={() => seek(0)}
+            >
+              <SkipBack size={20} fill="currentColor" />
+            </IconButton>
+            <IconButton
+              label={playing ? "Pause" : "Play"}
+              className="main-play"
+              onClick={toggle}
+            >
+              {busy && current ? (
+                <LoaderCircle size={22} className="spin" />
+              ) : playing ? (
+                <Pause size={22} fill="currentColor" />
+              ) : (
+                <Play size={22} fill="currentColor" />
+              )}
+            </IconButton>
+            <IconButton
+              label="Next track"
+              disabled={!queue.length}
+              onClick={() => advance(true)}
+            >
+              <SkipForward size={20} fill="currentColor" />
+            </IconButton>
+            <IconButton
+              label="Repeat current track"
+              active={repeat}
+              onClick={() => setRepeat(!repeat)}
+            >
+              <Repeat size={17} />
+            </IconButton>
+          </div>
+          <div
+            className={`seek-track ${busy && current && !playing ? "loading-song" : ""}`}
           >
-            <Shuffle size={17} />
-          </IconButton>
-          <IconButton
-            label="Restart track"
-            disabled={!current}
-            onClick={() => seek(0)}
-          >
-            <SkipBack size={20} fill="currentColor" />
-          </IconButton>
-          <IconButton
-            label={playing ? "Pause" : "Play"}
-            className="main-play"
-            onClick={toggle}
-          >
-            {busy && current ? (
-              <LoaderCircle size={22} className="spin" />
-            ) : playing ? (
-              <Pause size={22} fill="currentColor" />
-            ) : (
-              <Play size={22} fill="currentColor" />
-            )}
-          </IconButton>
-          <IconButton
-            label="Next track"
-            disabled={!queue.length}
-            onClick={() => advance(true)}
-          >
-            <SkipForward size={20} fill="currentColor" />
-          </IconButton>
-          <IconButton
-            label="Repeat current track"
-            active={repeat}
-            onClick={() => setRepeat(!repeat)}
-          >
-            <Repeat size={17} />
-          </IconButton>
+            <span data-testid="play-time">{time(position)}</span>
+            <input
+              aria-label="Seek"
+              type="range"
+              min="0"
+              max={Math.max(1, duration)}
+              value={Math.min(position, duration || 1)}
+              onChange={(e) => seek(Number(e.target.value))}
+              disabled={!current}
+              style={
+                {
+                  "--progress": `${duration ? (position / duration) * 100 : 0}%`,
+                } as CSSProperties
+              }
+            />
+            <span>{time(duration)}</span>
+          </div>
         </div>
         <div className="player-right">
-          <span className="play-time" data-testid="play-time">
-            {time(position)}
-            <span> / {time(duration)}</span>
-          </span>
           <Volume2 size={16} />
           <input
             type="range"
@@ -2294,6 +2234,7 @@ export default function App() {
             max="1"
             step="0.01"
             value={saved.volume}
+            style={{ "--progress": `${saved.volume * 100}%` } as CSSProperties}
             onChange={(e) => change("volume", Number(e.target.value))}
           />
           <IconButton
@@ -2334,18 +2275,9 @@ export default function App() {
           >
             <div className="setup-top">
               <Logo />
-              <span>Cari · Make yourself at home</span>
-              <span>01 / 01</span>
             </div>
-            <p className="eyebrow">A space that sounds like you</p>
-            <h1 id="setup-title">
-              Hello, good listener<span className="heading-dot">.</span>
-            </h1>
-            <p>
-              Pick your backdrop. Bring your favorites.
-              <br />
-              No Cari account, no ads in the app. Just a little room to listen.
-            </p>
+            <h1 id="setup-title">Welcome to Cari</h1>
+            <p>Pick a background and add your music. No account and no ads.</p>
             <Backgrounds
               selected={saved.background}
               select={(x) => change("background", x)}
@@ -2409,7 +2341,7 @@ export default function App() {
                 disabled={setupBusy || scanning}
                 onClick={() => void finishSetup()}
               >
-                {setupBusy ? "Connecting…" : "Let's listen"}{" "}
+                {setupBusy ? "Connecting…" : "Start listening"}{" "}
                 <ChevronRight size={17} />
               </button>
             </div>
@@ -2450,8 +2382,7 @@ export default function App() {
               <X size={18} />
             </IconButton>
             <ListMusic size={28} />
-            <h2 id="playlist-title">Give it a name.</h2>
-            <p>A little collection, all yours.</p>
+            <h2 id="playlist-title">New playlist</h2>
             <input
               autoFocus
               aria-label="Playlist name"

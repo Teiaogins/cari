@@ -4,9 +4,9 @@
 /// The top colour of each background in `src/style.css` (`--frame`).
 pub fn color(background: &str) -> Option<(u8, u8, u8)> {
     match background {
-        "midnight" => Some((0x06, 0x0a, 0x18)),
-        "mist" => Some((0x03, 0x10, 0x13)),
-        "dusk" => Some((0x0e, 0x07, 0x18)),
+        "midnight" => Some((0x05, 0x06, 0x0b)),
+        "mist" => Some((0x03, 0x09, 0x0a)),
+        "dusk" => Some((0x09, 0x06, 0x0f)),
         "black" => Some((0x00, 0x00, 0x00)),
         _ => None,
     }
