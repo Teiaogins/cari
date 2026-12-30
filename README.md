@@ -15,7 +15,7 @@ inspired by Aeri's public screenshots. GPL-3.0. The repository stays private;
   restricted and non-streamable tracks are filtered; there is no fallback or bypass.
 - Home, library, local playlists, reorderable queue, seek, repeat/shuffle, volume,
   mini player, lyrics and local LRC, 10-band EQ on **every** source.
-- First-run folder and optional Cloudflare setup, three backdrops, inexpensive
+- First-run folder and optional Cloudflare setup, four dark backdrops, inexpensive
   transform-only ambient motion, reduced-motion support and keyboard controls.
 - Official update checks every **3 minutes**, plus Settings → About → Check for
   updates. Download and SHA-256 verification happen in Cari. A **separate

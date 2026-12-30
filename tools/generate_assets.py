@@ -22,7 +22,7 @@ covers = [
 ]
 for name, bg, fg, deep, shape, title in covers:
     words = title.split("\n")
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="{bg}"/><stop offset="1" stop-color="{deep}"/></linearGradient></defs><rect width="500" height="500" fill="url(#b)"/><g opacity=".9">{shape}</g><text x="35" y="60" fill="{fg}" font-family="Arial,sans-serif" font-size="12" letter-spacing="4">A LITTLE ROOM TO LISTEN</text><text x="33" y="405" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[0]}</text><text x="33" y="462" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[1]}</text><text x="455" y="462" fill="{fg}" font-family="Arial,sans-serif" font-size="12">0{covers.index((name,bg,fg,deep,shape,title))+1}</text></svg>'''
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="{bg}"/><stop offset="1" stop-color="{deep}"/></linearGradient></defs><rect width="500" height="500" fill="url(#b)"/><g opacity=".9">{shape}</g><text x="33" y="405" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[0]}</text><text x="33" y="462" fill="#f1ecdc" font-family="Arial,sans-serif" font-weight="700" font-size="58" letter-spacing="-2">{words[1]}</text></svg>'''
     (art / f"{name}.svg").write_text(svg)
 
 sr = 22050

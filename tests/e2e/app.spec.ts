@@ -219,3 +219,46 @@ test("every background is dark and the logo loads", async ({ page }) => {
       .evaluate((logo: HTMLImageElement) => logo.complete && logo.naturalWidth),
   ).toBeGreaterThan(0);
 });
+
+test("nothing keeps animating while idle, and Animations off stops all motion", async ({
+  page,
+}) => {
+  const running = (loopsOnly: boolean) =>
+    page.evaluate(
+      (loops) =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.playState === "running" &&
+              (!loops || a.effect?.getComputedTiming().iterations === Infinity),
+          )
+          .map((a) => (a as CSSAnimation).animationName),
+      loopsOnly,
+    );
+  await page.getByTestId("finish-setup").click();
+  await page.waitForTimeout(900);
+  expect(await running(false)).toEqual([]);
+  await page.getByTestId("play-demo-0").click();
+  await expect.poll(() => running(true)).toContain("glow");
+  await page.getByTestId("settings").click();
+  await page.getByRole("switch", { name: "Animations" }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  expect(await running(false)).toEqual([]);
+});
+test("the smallest window keeps the sidebar to icons and shows every control", async ({
+  page,
+}) => {
+  await page.getByTestId("finish-setup").click();
+  await page.setViewportSize({ width: 760, height: 600 });
+  await expect(page.locator(".nav-item > span").first()).toBeHidden();
+  for (const name of ["Play", "Next track", "Queue", "Mini player"])
+    await expect(
+      page.getByRole("button", { name, exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});

@@ -22,32 +22,35 @@ References inspected 2026-12-29:
 - Cal.com/Notion's soft-consumer app principles, from the design-anchor library:
   filled surface changes rather than outlines; restrained radii; orientation-first nav.
 
-Direction since 0.1.1 (requested by Teiaogins): the whole app is dark, and the logo's
-own mint, electric blue and sky blue are the only interface accents. Covers bring
-every other colour. This replaces the earlier gray-green mist and pale mint.
+Direction: near-black and quiet. Covers and the logo bring the colour; the logo's mint
+marks only the main action and what is playing. One heading per section, no slogans.
 
 ## Quantified tokens
 
-- UI: locally bundled Manrope Variable 400/500/600/700/800; Segoe UI fallback.
-- Type scale: 10 / 11 / 12 / 13 / 15 / 19 / 30 px; home panel 38, setup 35, lyrics 26.
-- Core grid: 4px, sidebar 208px, header 74px, transport 88px,
-  content side margins 35px, album gap 18px, section gap 28–31px.
-- Radii: 5px artwork thumbnails / 8–10px controls & covers / 18px dialogs and home panel.
-- Backgrounds: Midnight blue (default), Deep sea, Violet night, Pure black. Each sets only
-  `--frame`, `--base`, `--panel` and two glows in `src/style.css`; the rest is shared.
+- UI: locally bundled Manrope Variable; Segoe UI fallback. Nothing smaller than 11px.
+- Type scale: 11 / 12 / 13 / 15 / 19 / 30 px; home panel 42, setup 35, lyrics 26.
+- Core grid: 4px, sidebar 208px, header 72px, transport 88px,
+  content side margins 32px, album gap 18px, section gap 34–36px.
+- Radii: 5–6px thumbnails / 8–12px controls & covers / 18–20px dialogs and home panel.
+- Logo colours: mint `--accent` #0dffb5 (text on it #02130d), blue `--blue` #2300ff
+  (glows and fills, never text), sky `--sky` #00aaff (focus, loading).
+- Text #f3f5fb, secondary #9aa1b5. Surfaces are neutral white fills (`--fill`, `--fill-2`,
+  `--fill-3`) at 4 / 7 / 13%.
+- Backgrounds: Midnight blue (default, #05060b), Deep sea, Violet night, Pure black. Each sets
+  only `--frame`, `--base`, `--panel` and two glows in `src/style.css`; the rest is shared.
 - `--frame` is also the native title bar colour. `src-tauri/src/frame.rs` repeats the four
   values and a Rust test compares them with the stylesheet.
-- Text #f1f5ff, secondary #9aa8c7, action mint #23f5b4 with #03140f text, focus #45bcff.
-  Surfaces are translucent blue-white fills (`--fill`, `--fill-2`, `--fill-3`).
-- Elevation: 8–30px soft shadows only for artwork, dialog and drawer.
-- Motion: only `transform` and `opacity` animate. Ambient drift 24s, logo glow while a song
-  plays, three small bars on the playing row. Now Playing's cover light is a 96px copy blurred
-  once and enlarged by the GPU. No `backdrop-filter`, WebGL or JavaScript animation loop.
-  Reduced-motion turns all of it off.
+- Motion: one curve, `--ease`; 160–500ms entrances for views, covers, queue, dialogs and
+  notices. Only `transform` and `opacity` animate. Nothing loops while the app is idle; the
+  only loops are the playing bars, the home logo's glow while a song plays, and loading.
+  Now Playing's cover light is a 96px copy blurred once and enlarged by the GPU.
+  No `backdrop-filter`, WebGL or JavaScript animation loop. Settings > Animations and the
+  system's reduced-motion setting turn motion off.
 - Artwork: original, consistent geometric landscapes, moons, arches and orbits;
   bright shapes on dark; own text. Generated source in tools/generate_assets.py.
-- Identity: Teiaogins' hexagon, cross and star, drawn once in `tools/logo.py`; 16–24 px icons
-  use fewer, larger shapes. The background is always transparent.
+- Identity: Teiaogins' logo, `public/logo.svg`, used as supplied at every size.
+  `tools/logo.py` renders the icons and installer pictures from it.
+- Song credits: `.source-credit` links to the song on its source, at every width.
 
 ## Accessibility and performance
 
