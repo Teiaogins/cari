@@ -1,5 +1,5 @@
-//! Public, signed-out Audius playback. All media belongs in the caller's
-//! session-only directory, removed on startup and exit; never persist metadata.
+//! Public, signed-out Audius playback. Audio is streamed in memory; artwork
+//! belongs in the session-only directory. Never persist provider metadata.
 //! No download endpoint, credentials, private streams, or offline mode.
 use crate::Track;
 use futures_util::StreamExt;
@@ -14,11 +14,11 @@ use tokio::io::AsyncWriteExt;
 use url::{Host, Url};
 
 const API: &str = "https://api.audius.co/v1/";
+#[cfg(test)]
 const MAX_AUDIO: u64 = 150 * 1024 * 1024;
 const MAX_JSON: u64 = 2 * 1024 * 1024;
 const MAX_ART: u64 = 5 * 1024 * 1024;
-// Serialize session writes, including repeated clicks on the same track.
-static MEDIA_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+static ART_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.bytes().all(|c| c.is_ascii_alphanumeric())
@@ -127,7 +127,7 @@ fn status_error(status: StatusCode, retry_after: Option<&str>) -> Option<String>
 /// Resolve and validate *every* hop, then pin those exact public addresses in
 /// reqwest. A hostname-only redirect policy is not enough against DNS rebinding.
 /// No ambient proxies, cookies, authorization headers or redirect forwarding.
-async fn get(mut url: Url, range: bool) -> Result<Response, String> {
+async fn get(mut url: Url, range: Option<&str>) -> Result<Response, String> {
     for hop in 0..=5 {
         safe_url(&url)?;
         let host = url.host_str().ok_or("Audius URL is missing a host.")?;
@@ -159,8 +159,8 @@ async fn get(mut url: Url, range: bool) -> Result<Response, String> {
         let mut request = client
             .get(url.clone())
             .header(header::ACCEPT_ENCODING, "identity");
-        if range {
-            request = request.header(header::RANGE, "bytes=0-");
+        if let Some(range) = range {
+            request = request.header(header::RANGE, range);
         }
         let response = request.send().await.map_err(network_error)?;
         if matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
@@ -228,7 +228,7 @@ async fn bytes(response: Response, limit: u64) -> Result<Vec<u8>, String> {
 }
 
 async fn metadata(url: Url) -> Result<Value, String> {
-    let response = get(url, false).await?;
+    let response = get(url, None).await?;
     if response.status() != StatusCode::OK || mime(&response) != "application/json" {
         return Err("Audius returned an unexpected metadata response.".into());
     }
@@ -356,7 +356,7 @@ impl Drop for PartialFile {
     }
 }
 
-fn mp3_header(bytes: &[u8]) -> bool {
+pub(crate) fn mp3_header(bytes: &[u8]) -> bool {
     bytes.starts_with(b"ID3")
         || (bytes.len() >= 3
             && bytes[0] == 0xff
@@ -367,6 +367,7 @@ fn mp3_header(bytes: &[u8]) -> bool {
             && bytes[2] & 0x0c != 0x0c)
 }
 
+#[cfg(test)]
 fn audio_size(response: &Response) -> Result<Option<u64>, String> {
     if !matches!(mime(response), "audio/mpeg" | "audio/mp3") {
         return Err("Audius did not return MP3 audio.".into());
@@ -404,58 +405,13 @@ fn audio_size(response: &Response) -> Result<Option<u64>, String> {
     Ok(expected)
 }
 
-/// Refresh authorization/availability even on a session cache hit. The caller
-/// must never expose this cache as an export, download, or offline collection.
-pub async fn prepare(id: &str, session: &Path) -> Result<String, String> {
-    track(id).await?;
-    let _lock = MEDIA_LOCK.lock().await;
-    tokio::fs::create_dir_all(session)
-        .await
-        .map_err(|_| "Cannot create Audius session cache.")?;
-    let path = session.join(format!("audius-{id}.mp3"));
-    if let Ok(info) = tokio::fs::symlink_metadata(&path).await {
-        if info.file_type().is_file() && info.len() > 0 && info.len() <= MAX_AUDIO {
-            return Ok(path.to_string_lossy().into_owned());
-        }
-        return Err("Invalid Audius session cache file. Restart Cari to clear it.".into());
+/// Each open/seek goes through the same public-address DNS pinning and
+/// redirect validation as metadata. The player bounds and validates the body.
+pub(crate) async fn stream(id: &str, range: &str) -> Result<Response, String> {
+    if !valid_id(id) {
+        return Err("Invalid Audius track ID.".into());
     }
-    let response = get(endpoint(&format!("tracks/{id}/stream"))?, true).await?;
-    let expected = audio_size(&response)?;
-    let partial = PartialFile(session.join(format!("audius-{id}.part")));
-    // Refuse symlinks or unexpected leftovers rather than truncating anything.
-    let mut file = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&partial.0)
-        .await
-        .map_err(|_| "Cannot create Audius session audio. Restart Cari.")?;
-    let mut stream = response.bytes_stream();
-    let mut total = 0u64;
-    let mut prefix = Vec::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(network_error)?;
-        total = total
-            .checked_add(chunk.len() as u64)
-            .ok_or("Audius audio is too large.")?;
-        if total > MAX_AUDIO {
-            return Err("This Audius track exceeds Cari's 150 MB session limit.".into());
-        }
-        prefix.extend_from_slice(&chunk[..chunk.len().min(16usize.saturating_sub(prefix.len()))]);
-        file.write_all(&chunk)
-            .await
-            .map_err(|_| "Cannot write Audius session audio. Check free disk space.")?;
-    }
-    if total == 0 || expected.is_some_and(|n| n != total) || !mp3_header(&prefix) {
-        return Err("Audius audio was empty, incomplete, or not a valid MP3 stream.".into());
-    }
-    file.flush()
-        .await
-        .map_err(|_| "Cannot finish Audius session audio.")?;
-    drop(file);
-    tokio::fs::rename(&partial.0, &path)
-        .await
-        .map_err(|_| "Cannot finish Audius session audio.")?;
-    Ok(path.to_string_lossy().into_owned())
+    get(endpoint(&format!("tracks/{id}/stream"))?, Some(range)).await
 }
 
 /// Optional native artwork fetch, so the frontend need not contact arbitrary
@@ -463,8 +419,8 @@ pub async fn prepare(id: &str, session: &Path) -> Result<String, String> {
 pub async fn art(url: &str, session: &Path) -> Result<String, String> {
     let url = Url::parse(url).map_err(|_| "Invalid Audius artwork URL.")?;
     safe_url(&url)?;
-    let _lock = MEDIA_LOCK.lock().await;
-    let response = get(url.clone(), false).await?;
+    let _lock = ART_LOCK.lock().await;
+    let response = get(url.clone(), None).await?;
     let format = match mime(&response) {
         "image/jpeg" => image::ImageFormat::Jpeg,
         "image/png" => image::ImageFormat::Png,
@@ -638,7 +594,7 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_inputs_fail_before_network() {
-        assert!(prepare("../x", Path::new("/unused")).await.is_err());
+        assert!(stream("../x", "bytes=0-").await.is_err());
         assert!(track("x/y").await.is_err());
         assert!(search("  ").await.unwrap().is_empty());
         assert!(search(&"x".repeat(201)).await.is_err());

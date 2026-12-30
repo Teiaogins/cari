@@ -2,19 +2,18 @@
 pub mod audius;
 pub mod frame;
 pub mod music;
+pub mod streaming;
 pub mod updater;
 use futures_util::StreamExt;
 use reqwest::{Client, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{path::Path, time::Duration};
-use tokio::io::AsyncWriteExt;
+use std::time::Duration;
 use url::Url;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const OFFICIAL_FEED: &str = "https://api.github.com/repos/Teiaogins/cari/releases/latest";
-const MAX_AUDIO: u64 = 150 * 1024 * 1024;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Track {
     pub id: String,
@@ -186,13 +185,12 @@ pub async fn cloudflare_tracks(
 pub fn cache_key(value: &str) -> String {
     format!("{:x}", Sha256::digest(value.as_bytes()))
 }
-pub async fn cache_audio(
-    client: &Client,
+pub(crate) async fn cloudflare_stream(
     base: &str,
     token: &str,
     id: &str,
-    directory: &Path,
-) -> Result<String, String> {
+    range: &str,
+) -> Result<reqwest::Response, String> {
     if id.is_empty() || id.len() > 512 {
         return Err("Invalid track ID.".into());
     }
@@ -202,75 +200,16 @@ pub async fn cache_audio(
         .map_err(|_| "Invalid source URL.")?
         .pop_if_empty()
         .push(id);
-    let response = checked(
-        authed(client, url, token)
-            .header(reqwest::header::RANGE, "bytes=0-")
+    let client = client()?;
+    checked(
+        authed(&client, url, token)
+            .header(reqwest::header::RANGE, range)
+            .header(reqwest::header::ACCEPT_ENCODING, "identity")
             .send()
             .await
             .map_err(|e| e.to_string())?,
     )
-    .await?;
-    let mime = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|h| h.to_str().ok())
-        .unwrap_or("")
-        .split(';')
-        .next()
-        .unwrap_or("");
-    let ext = match mime {
-        "audio/mpeg" | "audio/mp3" => "mp3",
-        "audio/wav" | "audio/x-wav" | "audio/wave" => "wav",
-        "audio/flac" | "audio/x-flac" => "flac",
-        "audio/ogg" | "application/ogg" => "ogg",
-        "audio/mp4" | "video/mp4" | "audio/x-m4a" => "m4a",
-        "audio/aac" => "aac",
-        "audio/webm" | "video/webm" => "webm",
-        _ => return Err("The source returned an unsupported audio content type.".into()),
-    };
-    if response.content_length().is_some_and(|len| len > MAX_AUDIO) {
-        return Err("This audio exceeds the 150 MB per-track limit.".into());
-    }
-    tokio::fs::create_dir_all(directory)
-        .await
-        .map_err(|e| e.to_string())?;
-    let key = cache_key(&format!("{base}|{id}"));
-    let path = directory.join(format!("{key}.{ext}"));
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let temporary = directory.join(format!("{key}.{nonce}.part"));
-    let result = async {
-        let mut file = tokio::fs::File::create(&temporary)
-            .await
-            .map_err(|e| e.to_string())?;
-        let mut count = 0u64;
-        let mut stream = response.bytes_stream();
-        while let Some(chunk) = stream.next().await {
-            let chunk = chunk.map_err(|e| e.to_string())?;
-            count += chunk.len() as u64;
-            if count > MAX_AUDIO {
-                return Err("This audio exceeds the 150 MB per-track limit.".to_string());
-            }
-            file.write_all(&chunk).await.map_err(|e| e.to_string())?;
-        }
-        if count == 0 {
-            return Err("The source returned an empty audio file.".into());
-        }
-        file.flush().await.map_err(|e| e.to_string())?;
-        drop(file);
-        tokio::fs::rename(&temporary, &path)
-            .await
-            .map_err(|e| e.to_string())?;
-        music::prune_cache(directory, &path, 512 * 1024 * 1024);
-        Ok(path.to_string_lossy().to_string())
-    }
-    .await;
-    if result.is_err() {
-        let _ = tokio::fs::remove_file(&temporary).await;
-    }
-    result
+    .await
 }
 pub async fn search(
     client: &Client,
@@ -397,28 +336,21 @@ mod tests {
     #[tokio::test]
     async fn audio_uses_range_and_encodes_ids_not_paths() {
         let (url, server) = fixture("RIFF-test-audio", 206, "audio/wav");
-        let dir = std::env::temp_dir().join(format!("cari-audio-{}", std::process::id()));
-        let path = cache_audio(&client().unwrap(), &url, "", "../../private file", &dir)
+        let response = cloudflare_stream(&url, "", "../../private file", "bytes=0-")
             .await
             .unwrap();
-        assert!(Path::new(&path).starts_with(&dir));
+        assert_eq!(response.status(), 206);
         let request = server.join().unwrap();
         assert!(request.to_lowercase().contains("range: bytes=0-"));
         assert!(request.contains("..%2F..%2Fprivate%20file"));
-        tokio::fs::remove_dir_all(dir).await.unwrap();
     }
     #[tokio::test]
     async fn refuses_html_audio() {
         let (url, server) = fixture("<h1>Sign in</h1>", 200, "text/html");
-        assert!(cache_audio(
-            &client().unwrap(),
-            &url,
-            "",
-            "track",
-            Path::new("/tmp/cari-unused")
-        )
-        .await
-        .is_err());
+        assert!(streaming::Player::default()
+            .cloudflare(&url, "", "track")
+            .await
+            .is_err());
         server.join().unwrap();
     }
     #[tokio::test]

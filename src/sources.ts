@@ -41,12 +41,11 @@ const cloudflare: AudioSource = {
     });
   },
   prepare: async (track, context) => {
-    const path: string = await invoke("cache_cloudflare", {
+    return invoke("cache_cloudflare", {
       base: context.base,
       token: context.token,
       id: track.id,
     });
-    return convertFileSrc(path);
   },
 };
 const audius: AudioSource = {
@@ -60,8 +59,7 @@ const audius: AudioSource = {
   },
   prepare: async (track) => {
     if (!isTauri()) throw new Error("Play Audius songs in the Windows app.");
-    const path: string = await invoke("audius_prepare", { id: track.id });
-    return convertFileSrc(path);
+    return invoke("audius_prepare", { id: track.id });
   },
 };
 const registry: Record<Provider, AudioSource> = { local, cloudflare, audius };
