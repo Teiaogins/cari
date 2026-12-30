@@ -8,13 +8,11 @@ use tauri::Manager;
 struct Downloaded(tokio::sync::Mutex<Option<updater::VerifiedDownload>>);
 struct Online {
     art: tokio::sync::Semaphore,
-    audio: tokio::sync::Mutex<()>,
 }
 impl Default for Online {
     fn default() -> Self {
         Self {
             art: tokio::sync::Semaphore::new(3),
-            audio: tokio::sync::Mutex::new(()),
         }
     }
 }
@@ -83,6 +81,31 @@ fn online_session(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(cache_path(app)?.join("audius-session"))
 }
 #[tauri::command]
+fn jamendo_available() -> bool {
+    core::jamendo::available()
+}
+#[tauri::command]
+async fn jamendo_search(query: String) -> Result<Vec<Track>, String> {
+    core::jamendo::search(&query).await
+}
+#[tauri::command]
+async fn jamendo_track(id: String) -> Result<Track, String> {
+    core::jamendo::track(&id).await
+}
+#[tauri::command]
+async fn jamendo_prepare(
+    player: tauri::State<'_, core::streaming::Player>,
+    id: String,
+) -> Result<String, String> {
+    let url = core::jamendo::stream_url(&id).await?;
+    player
+        .remote(move |range| {
+            let url = url.clone();
+            async move { core::jamendo::open_stream(url, &range).await }
+        })
+        .await
+}
+#[tauri::command]
 async fn audius_trending() -> Result<Vec<Track>, String> {
     core::audius::trending().await
 }
@@ -96,15 +119,10 @@ async fn audius_track(id: String) -> Result<Track, String> {
 }
 #[tauri::command]
 async fn audius_prepare(
-    app: tauri::AppHandle,
-    online: tauri::State<'_, Online>,
+    player: tauri::State<'_, core::streaming::Player>,
     id: String,
 ) -> Result<String, String> {
-    let _lock = online.audio.lock().await;
-    let session = online_session(&app)?.join("audio");
-    let path = core::audius::prepare(&id, &session).await?;
-    core::music::prune_cache(&session, std::path::Path::new(&path), 512 * 1024 * 1024);
-    Ok(path)
+    player.audius(&id).await
 }
 #[tauri::command]
 async fn audius_art(
@@ -121,19 +139,12 @@ async fn audius_art(
 }
 #[tauri::command]
 async fn cache_cloudflare(
-    app: tauri::AppHandle,
+    player: tauri::State<'_, core::streaming::Player>,
     base: String,
     token: String,
     id: String,
 ) -> Result<String, String> {
-    core::cache_audio(
-        &core::client()?,
-        &base,
-        &token,
-        &id,
-        &cache_path(&app)?.join("audio"),
-    )
-    .await
+    player.cloudflare(&base, &token, &id).await
 }
 #[tauri::command]
 async fn prepare_demo(app: tauri::AppHandle, name: String) -> Result<String, String> {
@@ -476,6 +487,7 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(Downloaded::default())
         .manage(Online::default())
+        .manage(core::streaming::Player::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
@@ -505,6 +517,10 @@ fn main() {
             load_state,
             save_state,
             search_tracks,
+            jamendo_available,
+            jamendo_search,
+            jamendo_track,
+            jamendo_prepare,
             audius_trending,
             audius_search,
             audius_track,

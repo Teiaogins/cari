@@ -12,7 +12,10 @@
         { "url": "https://github.com/Teiaogins/cari" },
         { "url": "https://github.com/Teiaogins/cari/releases/*" },
         { "url": "https://audius.co" },
-        { "url": "https://audius.co/*" }
+        { "url": "https://audius.co/*" },
+        { "url": "https://www.jamendo.com/track/*" },
+        { "url": "https://creativecommons.org/licenses/*" },
+        { "url": "https://devportal.jamendo.com/api_terms_of_use" }
       ]
     }
   ]

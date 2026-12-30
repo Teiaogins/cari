@@ -12,6 +12,10 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 export const AUDIUS_PRIVACY = "https://audius.co/legal/privacy-policy";
 export const AUDIUS_TERMS = "https://audius.co/documents/ApiTerms.pdf";
 export { isTauri };
+export const JAMENDO_TERMS = "https://devportal.jamendo.com/api_terms_of_use";
+export async function jamendoAvailable(): Promise<boolean> {
+  return isTauri() ? (await invoke("jamendo_available")) === true : false;
+}
 export async function load(): Promise<Saved> {
   try {
     const state = restore(
@@ -46,6 +50,11 @@ export async function trending(): Promise<Track[]> {
   return Array.isArray(tracks) ? tracks : [];
 }
 export async function resolveTrack(track: Track): Promise<Track> {
+  if (track.source === "jamendo") {
+    if (track.url) return track;
+    if (!isTauri()) throw new Error("Load Jamendo details in the Windows app.");
+    return invoke("jamendo_track", { id: track.id });
+  }
   if (track.source !== "audius") return track;
   if (!isTauri()) throw new Error("Play Audius songs in the Windows app.");
   return invoke("audius_track", { id: track.id });

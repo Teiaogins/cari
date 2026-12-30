@@ -118,6 +118,7 @@ pub fn read_track(path: &Path, covers: &Path) -> Result<Track, String> {
         ),
         mime: None,
         cover_url,
+        license_url: None,
         source: "local".into(),
         url: path.to_string_lossy().to_string(),
     })

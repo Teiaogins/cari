@@ -41,12 +41,11 @@ const cloudflare: AudioSource = {
     });
   },
   prepare: async (track, context) => {
-    const path: string = await invoke("cache_cloudflare", {
+    return invoke("cache_cloudflare", {
       base: context.base,
       token: context.token,
       id: track.id,
     });
-    return convertFileSrc(path);
   },
 };
 const audius: AudioSource = {
@@ -60,11 +59,26 @@ const audius: AudioSource = {
   },
   prepare: async (track) => {
     if (!isTauri()) throw new Error("Play Audius songs in the Windows app.");
-    const path: string = await invoke("audius_prepare", { id: track.id });
-    return convertFileSrc(path);
+    return invoke("audius_prepare", { id: track.id });
   },
 };
-const registry: Record<Provider, AudioSource> = { local, cloudflare, audius };
+const jamendo: AudioSource = {
+  id: "jamendo",
+  search: async (query) => {
+    if (!isTauri()) throw new Error("Search Jamendo in the Windows app.");
+    return invoke("jamendo_search", { query });
+  },
+  prepare: async (track) => {
+    if (!isTauri()) throw new Error("Play Jamendo songs in the Windows app.");
+    return invoke("jamendo_prepare", { id: track.id });
+  },
+};
+const registry: Record<Provider, AudioSource> = {
+  local,
+  cloudflare,
+  audius,
+  jamendo,
+};
 export function sourceFor(id: Provider): AudioSource {
   const source = registry[id];
   if (!source) throw new Error("This music source is not supported by Cari.");

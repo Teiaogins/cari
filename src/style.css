@@ -2469,3 +2469,20 @@ main::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 4px;
 }
+
+/* Jamendo page and licence links stay distinct, including compact windows. */
+.jamendo-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.jamendo-credit .source-credit {
+  margin-top: 0;
+}
+@media (max-width: 1100px) {
+  .album-column:has(.jamendo-credit) {
+    display: block;
+    width: auto;
+    flex-shrink: 0;
+  }
+}

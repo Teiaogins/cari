@@ -30,3 +30,12 @@ Audius link in the player/results. They are never bundled. Audius is accessed
 only through its public API and unrestricted public stream endpoint, without
 credentials. Session-only media/metadata, persistent track IDs only, no offline
 downloads. See the Audius Privacy Policy and API Terms linked in README and app.
+
+## Optional Jamendo source
+
+Jamendo API metadata and streaming are subject to
+https://devportal.jamendo.com/api_terms_of_use (reviewed 2026-12-30).
+Non-commercial use only without a separate agreement. Artists retain their
+rights; each track's Creative Commons licence and Jamendo page are linked in
+Cari. No Jamendo implementation, logo, design assets or example credentials are
+bundled. No offline access or persistent content cache.
